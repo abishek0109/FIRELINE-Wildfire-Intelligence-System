@@ -221,3 +221,14 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# FIRELINE local development artifacts
+node_modules/
+dist/
+*.tsbuildinfo
+.env.*
+!.env.example
+/data/generated/
+/data/models/
+/data/uploads/
+/data/registry/

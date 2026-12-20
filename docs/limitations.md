@@ -1,0 +1,13 @@
+# Current limitations
+
+- The interface's generated incidents, inventory and weather values are synthetic examples. They must not be read as current conditions.
+- The browser grid is a deterministic toy spread heuristic. The Python service is Rothermel-inspired but simplified and uncalibrated. Neither output is a real-world forecast.
+- The simulation/engine API refuses LIVE/CACHED labeling while its terrain/fuel adapter is missing, so synthetic grid cells cannot be presented as organiser inputs.
+- Detailed organiser dataset specifications and actual organiser datasets are not present. Map supplied data through explicit adapters when available; do not present synthetic data as organiser data.
+- CSV/GeoJSON upload, preview, validation and versioning work locally. Excel, GeoTIFF and NetCDF require optional readers. Unit checks only cover canonical field names, CRS alignment requires a reference grid, and the organiser data dictionary is absent.
+- ML training/evaluation/inference works on reproducible synthetic rule-generated labels; the models are not trained on organiser records and scores are not real-world accuracy. Scenario comparison runs matched synthetic baselines and barrier counterfactuals, selecting by computed burned area after capability, availability, cooldown and capacity checks. Barrier cells are simply marked non-burnable: suppression physics and tactical construction time are absent. Travel routes, water, consumption and observation-based prediction quality remain `UNAVAILABLE`; no resource dispatch occurs. Five engine facades and seven deterministic agents exist; events are in memory, and the response plan is a proposal only. A1-A7 assessment functions exist, but A3 arrival history is unavailable and A5/A6 remain illustrative.
+- MapLibre is included as a dependency but local style/raster assets are not yet configured; the 64x64 local grid is the only no-network map layer.
+- PostgreSQL/PostGIS Compose service exists; SQLAlchemy models, migrations, authentication, authorization and audit persistence are not implemented.
+- FastAPI contracts, local simulation, dataset management, model training/inference and the multi-agent coordination page call the API. Most other pages are not yet fully wired to backend services. WebSockets are not implemented.
+- Backend checks: pytest results are recorded in `docs/test-report.md`. Frontend checks: four Vitest tests pass and the TypeScript/Vite production build passes. pytest emits a compatibility warning from the installed anyio plugin; it does not affect passing checks.
+- System fonts are used to keep the UI fully independent of network font delivery.
