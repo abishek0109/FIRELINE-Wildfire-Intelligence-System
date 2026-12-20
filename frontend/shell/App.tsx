@@ -20,7 +20,7 @@ export default function App(){
  useEffect(()=>{const on=()=>setOnline(navigator.onLine);window.addEventListener('online',on);window.addEventListener('offline',on);return()=>{window.removeEventListener('online',on);window.removeEventListener('offline',on)}},[]);
  useEffect(()=>{apiJson<any>('/api/v1/alerts').then(r=>setAlertCount(r.items?.length||0)).catch(()=>setAlertCount(0))},[]);
  const runStep=()=>{setGrid(g=>step(g));setTick(t=>t+1)};
- const act=(msg:string)=>{const safe=msg.includes('Coordination run created')?'Coordination did not run - agent services are not implemented. No plan or assignment was created.':msg.replace('deterministic rule assessment · no failure recorded','specified but not connected');setNotice(safe);window.setTimeout(()=>setNotice(''),3200)};
+ const act=(msg:string)=>{setNotice(msg);window.setTimeout(()=>setNotice(''),3200)};
  const active=nav.find(n=>n.name===page)!;
  return <div className="app-shell">
   <aside className={`sidebar ${collapsed?'is-collapsed':''}`}><div className="brand"><div className="brand-mark"><Flame size={19}/></div>{!collapsed&&<div><b>FIRELINE</b><small>WILDFIRE INTELLIGENCE</small></div>}<button className="collapse" aria-label="Collapse navigation" onClick={()=>setCollapsed(!collapsed)}><ChevronLeft size={16}/></button></div>
