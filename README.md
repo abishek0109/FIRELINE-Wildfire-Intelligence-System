@@ -3,6 +3,7 @@
 **PREDICT. PREVENT. ADAPT. CONTAIN.**
 
 > **Branch:** `version-4` — Deep Forest-Pine & Ivory Command Interface Edition  
+> **Live Demo (GitHub Pages):** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
 > Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE**.
 
 FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, and human-in-the-loop decision-support command platform. It **never** autonomously dispatches physical firefighting teams, issues evacuation orders, or disguises simulated data as live satellite feeds.
@@ -16,6 +17,7 @@ FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, a
 - **Interactive Help & Keyboard Support**: Command Center Help modal rendered above Leaflet panes with `Escape`-key dismissal.
 - **Zero-Error Offline First Startup**: Defaults to standalone local mode (`offlineModeForced: true`) so the frontend runs smoothly with zero console/CORS errors when the FastAPI backend is not started, while keeping one-click API linking inside System Settings.
 - **Spacious Responsive Grids**: Refined 3×2 KPI layouts on Fire Simulation and Scenario Analysis, non-wrapping badges, and crisp chart gridlines/tooltips across every Recharts visualization.
+- **Branch-Scoped GitHub Pages Deployment**: Includes `.github/workflows/deploy-pages.yml` to automatically build and publish **only** the `version-4` standalone frontend to GitHub Pages with subpath-safe asset URLs.
 
 ---
 
@@ -23,6 +25,9 @@ FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, a
 
 ```text
 FIRELINE/
+├── .github/
+│   └── workflows/
+│       └── deploy-pages.yml    # GitHub Pages CI/CD (version-4 branch only)
 ├── frontend/                   # React 18 + TypeScript + Vite + Tailwind CSS
 │   ├── src/
 │   │   ├── components/
@@ -35,15 +40,17 @@ FIRELINE/
 │   │   ├── services/           # FastAPI REST client with graceful offline fallback
 │   │   ├── store/              # Unified FirelineContext with localStorage persistence
 │   │   └── types/              # Strict TypeScript domain models
-│   └── package.json
-└── backend/                    # Python FastAPI + SQLite + WebSocket
-    ├── app/
-    │   ├── main.py             # REST API & /ws/events WebSocket endpoint
-    │   ├── db.py               # SQLite schema & audit/event persistence
-    │   ├── simulation.py       # Deterministic 64×64 cellular-automata API mirror
-    │   └── agents.py           # Structured multi-agent safety & conflict evaluator
-    ├── requirements.txt
-    └── run.py
+│   ├── package.json
+│   └── vite.config.ts
+├── backend/                    # Python FastAPI + SQLite + WebSocket
+│   ├── app/
+│   │   ├── main.py             # REST API & /ws/events WebSocket endpoint
+│   │   ├── db.py               # SQLite schema & audit/event persistence
+│   │   ├── simulation.py       # Deterministic 64×64 cellular-automata API mirror
+│   │   └── agents.py           # Structured multi-agent safety & conflict evaluator
+│   ├── requirements.txt
+│   └── run.py
+└── LICENSE                     # MIT License
 ```
 
 ### Tech Stack
@@ -74,9 +81,19 @@ npm run build
 ### 2. Backend (Optional — FastAPI + SQLite + WebSocket)
 
 ```bash
+# macOS / Linux
 cd backend
 python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
+python run.py
+```
+
+```powershell
+# Windows (PowerShell)
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 python run.py
 ```
@@ -94,6 +111,20 @@ To connect the frontend to the running backend, open **System Settings** and tur
 - `POST /api/alerts/{alert_id}/ack` — Acknowledge alert
 - `GET /api/datasets` / `POST /api/datasets/upload` — Upload & validate CSV/JSON datasets
 - `WS /ws/events` — Real-time local event stream
+
+---
+
+## Deployment (GitHub Pages — `version-4` Only)
+
+The repository includes [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml), which builds and deploys **only** the `version-4` branch (`on.push.branches: [version-4]`) without touching `main` or earlier version branches.
+
+- **Build command:** Runs `npx tsc -b` and `npx vite build --base=/FIRELINE-Wildfire-Intelligence-System/` from `frontend/`, then uploads `frontend/dist`.
+- **One-time GitHub settings:**
+  1. **Settings → Pages → Source:** select **GitHub Actions**.
+  2. **Settings → Environments → `github-pages` → Deployment branches and tags:** allow **`version-4`**.
+  3. Ensure the repository is **public** if using GitHub Free.
+- **Public URL:** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/
+- **Note:** Only the standalone offline frontend is deployed on GitHub Pages; the optional FastAPI backend runs locally.
 
 ---
 
@@ -122,3 +153,9 @@ To connect the frontend to the running backend, open **System Settings** and tur
 - **No fabricated live feeds**: All topography, incidents, weather readings, fleet positions, water capacities, and alerts are clearly labelled `SIMULATED` or `CACHED` demonstration data.
 - **No false ML claims**: Forecasts and simulations use documented deterministic demonstration rules rather than a trained ML model or live satellite ingestion.
 - **Human authority preserved**: Safety rules (`RULE-SAFE-01`..`04`) are deterministic and cannot be overridden by an LLM. Approving a plan logs governance records only and never dispatches real firefighting teams or issues evacuation orders.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE). Copyright (c) 2026 Abishek Palaniappan.
