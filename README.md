@@ -1,8 +1,8 @@
-# FIRELINE — AI-Powered Wildfire Intelligence & Command System (`version-3`)
+# FIRELINE — AI-Powered Wildfire Intelligence & Command System (`version-4`)
 
 **PREDICT. PREVENT. ADAPT. CONTAIN.**
 
-> **Branch:** `version-3` — Deep Forest-Pine & Ivory Command Interface Edition  
+> **Branch:** `version-4` — Deep Forest-Pine & Ivory Command Interface Edition  
 > Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE**.
 
 FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, and human-in-the-loop decision-support command platform. It **never** autonomously dispatches physical firefighting teams, issues evacuation orders, or disguises simulated data as live satellite feeds.
