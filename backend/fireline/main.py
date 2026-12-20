@@ -1,18 +1,68 @@
-from fastapi import FastAPI, HTTPException, UploadFile, File
+from fastapi import FastAPI, HTTPException, UploadFile, File, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from .schemas import SimulationRequest, ScenarioCompareRequest
 from .simulation import run
-from .synthetic import write_grid_csv, generate_grid
-from .assessments import a1_data_quality, a2_ignition_and_vulnerability, a3_propagation, a4_uncertainty, a5_strategy_candidates, a6_resource_capacity, a7_outcome
+from .synthetic import write_grid_csv, generate_grid, generate_resources
+from .assessments import a1_data_quality, a2_ignition_and_vulnerability, a3_propagation, a4_uncertainty, a5_strategy_candidates, a6_resource_capacity, a7_outcome, afterburn_assessment
 from .engines import run_engines
 from .orchestrator import run_coordination
 from .data_registry import ingest_dataset, list_datasets, get_dataset
 from .model_pipeline import train_synthetic_models, list_models, activate_model, predict
 from .scenarios import compare_scenarios
+from .run_history import save_run, list_runs, get_run
+from .alerts import current_alerts
+from . import acquisition
+from threading import Lock
+import uuid
 from pathlib import Path
 
-app = FastAPI(title="FIRELINE local API", version="0.1.0", description="Local wildfire decision-support demonstrator. No real-world dispatch.")
+app = FastAPI(title="FIRELINE local API", version="0.2.0", description="Local wildfire decision-support demonstrator. No real-world dispatch.")
 app.add_middleware(CORSMiddleware, allow_origins=["http://127.0.0.1:5173", "http://localhost:5173"], allow_methods=["GET", "POST"], allow_headers=["*"])
+
+_acquisition_jobs={}; _job_lock=Lock()
+
+def _run_firms_job(job_id, start, end, sources):
+    try:
+        result=acquisition.download_firms(start,end,sources)
+        with _job_lock: _acquisition_jobs[job_id]={"job_id":job_id,"status":"DOWNLOADED","result":result}
+    except Exception as exc:
+        with _job_lock: _acquisition_jobs[job_id]={"job_id":job_id,"status":"FAILED","error":str(exc)}
+
+@app.get("/api/v1/datasets/catalog")
+def external_dataset_catalog():
+    return acquisition.status()
+
+@app.get("/api/v1/datasets/status")
+def external_dataset_status():
+    return acquisition.status()
+
+@app.post("/api/v1/datasets/acquire/firms")
+def acquire_firms(payload:dict, background:BackgroundTasks):
+    start=payload.get("start"); end=payload.get("end")
+    if not start or not end: raise HTTPException(status_code=422,detail="start and end dates are required (YYYY-MM-DD)")
+    try:
+        from datetime import date
+        date.fromisoformat(start); date.fromisoformat(end)
+        if date.fromisoformat(end)<date.fromisoformat(start): raise ValueError("end must be on or after start")
+    except (TypeError,ValueError) as exc: raise HTTPException(status_code=422,detail=str(exc)) from exc
+    sources=payload.get("sources")
+    if sources is not None and (not isinstance(sources,list) or not all(isinstance(s,str) for s in sources)): raise HTTPException(status_code=422,detail="sources must be an array of FIRMS source names")
+    if not __import__("os").getenv("NASA_FIRMS_MAP_KEY"): raise HTTPException(status_code=400,detail="NASA_FIRMS_MAP_KEY is not configured")
+    job_id=str(uuid.uuid4())
+    with _job_lock: _acquisition_jobs[job_id]={"job_id":job_id,"status":"DOWNLOADING","error":None}
+    background.add_task(_run_firms_job,job_id,start,end,sources)
+    return {"job_id":job_id,"status":"DOWNLOADING"}
+
+@app.get("/api/v1/datasets/jobs/{job_id}")
+def acquisition_job(job_id:str):
+    with _job_lock: result=_acquisition_jobs.get(job_id)
+    if result is None: raise HTTPException(status_code=404,detail="Acquisition job not found (job state is local to this API process)")
+    return result
+
+@app.post("/api/v1/datasets/process/firms")
+def process_firms():
+    try: return acquisition.process_firms()
+    except ValueError as exc: raise HTTPException(status_code=422,detail=str(exc)) from exc
 
 @app.get("/health")
 def health():
@@ -74,6 +124,23 @@ def assess_strategy(payload: dict):
 def assess_resources(payload: dict):
     return a6_resource_capacity(payload.get("resources", []), payload.get("tasks", []))
 
+@app.get("/api/v1/resources")
+def resource_roster(seed:int=2026):
+    return {"source_status":"SIMULATED","items":generate_resources(seed),"limitations":["Roster is fictional and must not be used for dispatch.","Road access and real availability are not connected."]}
+
+@app.post("/api/v1/resources/allocate")
+def resource_allocate(payload:dict):
+    resources=payload.get("resources")
+    if resources is None: resources=generate_resources(int(payload.get("seed",2026)))
+    tasks=payload.get("tasks",[])
+    if not isinstance(resources,list) or not isinstance(tasks,list): raise HTTPException(status_code=422,detail="resources and tasks must be arrays")
+    result=a6_resource_capacity(resources,tasks)
+    return {**result,"seed":int(payload.get("seed",2026)) if payload.get("source_status","SIMULATED")=="SIMULATED" else None}
+
+@app.get("/api/v1/alerts")
+def alert_feed():
+    return current_alerts()
+
 @app.post("/api/v1/assessments/a7")
 def assess_outcome(payload: dict):
     return a7_outcome(payload.get("state", []), int(payload.get("tick", 0)), float(payload.get("cell_area_ha", 1.0)))
@@ -92,9 +159,27 @@ def coordination_run(incident_id: str, payload: dict):
 @app.post("/api/v1/simulation/run")
 def simulation_run(request: SimulationRequest):
     try:
-        return run(request).model_dump()
+        result=run(request).model_dump(mode="json")
+        return save_run(result)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+@app.get("/api/v1/simulation/runs")
+def simulation_runs(limit:int=50):
+    try: return list_runs(limit)
+    except ValueError as exc: raise HTTPException(status_code=422,detail=str(exc)) from exc
+
+@app.get("/api/v1/simulation/runs/{run_id}")
+def simulation_run_detail(run_id:str):
+    result=get_run(run_id)
+    if result is None: raise HTTPException(status_code=404,detail="Simulation run not found")
+    return result
+
+@app.get("/api/v1/simulation/runs/{run_id}/afterburn")
+def simulation_afterburn(run_id:str):
+    saved=get_run(run_id)
+    if saved is None: raise HTTPException(status_code=404,detail="Simulation run not found")
+    return afterburn_assessment(saved["result"])
 
 @app.post("/api/v1/models/train-synthetic")
 def train_models(payload:dict|None=None):

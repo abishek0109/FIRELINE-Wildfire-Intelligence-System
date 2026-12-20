@@ -7,7 +7,7 @@ from .synthetic import generate_grid
 from .assessments import a2_ignition_and_vulnerability, a3_propagation, a4_uncertainty, a5_strategy_candidates, a6_resource_capacity
 from .model_pipeline import predict as model_predict
 
-ENGINE_VERSION="0.1.0"
+ENGINE_VERSION="0.2.0"
 def _stamp(name:str, inputs:dict, result:dict)->dict:
     return {"engine":name,"engine_version":ENGINE_VERSION,"created_at":datetime.now(timezone.utc).isoformat(),"input_status":inputs.get("source_status","SIMULATED"),"result":result}
 

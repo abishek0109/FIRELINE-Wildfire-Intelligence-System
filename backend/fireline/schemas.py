@@ -22,6 +22,8 @@ class SimulationRequest(BaseModel):
     steps: int = Field(1, ge=1, le=144)
     source_status: DataStatus = "SIMULATED"
     containment_cells: list[tuple[int,int]] = Field(default_factory=list)
+    dataset_id: str | None = None
+    dataset_version: str | None = None
 
 class ScenarioCompareRequest(BaseModel):
     simulation: SimulationRequest = Field(default_factory=SimulationRequest)
@@ -49,4 +51,6 @@ class SimulationResult(BaseModel):
     burned_area_ha: float
     active_cells: int
     containment_time_minutes: int | None
+    weather_used: Weather
+    input_provenance: dict
     assumptions: list[str]

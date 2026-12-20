@@ -11,7 +11,8 @@ identical seed/input runs repeatable without depending on network services.
 from __future__ import annotations
 import math
 import numpy as np
-from .schemas import GridConfig, SimulationRequest, SimulationResult, CellOut
+from .schemas import GridConfig, SimulationRequest, SimulationResult, CellOut, Weather
+from .data_registry import load_simulation_grid
 
 STATES = ("UNBURNED", "BURNING", "BURNED", "CONTAINED")
 
@@ -30,10 +31,22 @@ def _initial(config: GridConfig):
     return fuel, moisture, slope, aspect, state, intensity, probability, spread_threshold
 
 def run(request: SimulationRequest) -> SimulationResult:
-    if request.source_status != "SIMULATED":
-        raise ValueError("Terrain and fuel inputs currently come from the synthetic generator; LIVE/CACHED simulation inputs require the pending dataset adapter")
+    layer=None
+    if request.dataset_id:
+        if request.source_status in ("LIVE", "UNAVAILABLE"):
+            raise ValueError("Uploaded dataset records cannot be marked LIVE or UNAVAILABLE")
+        layer=load_simulation_grid(request.dataset_id,request.dataset_version)
+        source_status=layer["source_status"]
+        weather=Weather.model_validate(layer["weather"])
+    else:
+        if request.source_status != "SIMULATED":
+            raise ValueError("LIVE/CACHED simulation inputs require a registered, validated 64 by 64 dataset")
+        source_status="SIMULATED"
+        weather=request.weather or Weather()
     c = request.config
     fuel, moisture, slope, aspect, state, intensity, probability, spread_threshold = _initial(c)
+    if layer:
+        fuel,moisture,slope,aspect=layer["fuel"],layer["moisture"],layer["slope"],layer["aspect"]
     ix, iy = request.ignition
     if not (0 <= ix < 64 and 0 <= iy < 64):
         raise ValueError("Ignition coordinates must be within the 64 by 64 grid")
@@ -45,11 +58,11 @@ def run(request: SimulationRequest) -> SimulationResult:
         if (bx,by)!=(ix,iy): contained.add((bx,by))
     for bx,by in contained: state[by,bx]=3
     # Meteorological direction is where wind comes from; downwind is opposite.
-    downwind = math.radians((request.weather.wind_direction_deg + 180) % 360)
+    downwind = math.radians((weather.wind_direction_deg + 180) % 360)
     wx, wy = math.cos(downwind), math.sin(downwind)
-    wind_factor = min(2., request.weather.wind_speed_mps / 10.)
-    humidity_dryness = 1. - request.weather.relative_humidity / 100.
-    temp_factor = np.clip((request.weather.temperature_c + 10.) / 35., .1, 2.)
+    wind_factor = min(2., weather.wind_speed_mps / 10.)
+    humidity_dryness = 1. - weather.relative_humidity / 100.
+    temp_factor = np.clip((weather.temperature_c + 10.) / 35., .1, 2.)
     containment_step=None
     for step_index in range(1,request.steps+1):
         current = state.copy()
@@ -83,12 +96,15 @@ def run(request: SimulationRequest) -> SimulationResult:
     rows = [[CellOut(state=STATES[int(state[y, x])], fuel_load=float(fuel[y, x]),
                      fuel_moisture=float(moisture[y, x]), intensity=float(intensity[y, x]),
                      spread_probability=float(probability[y, x])) for x in range(64)] for y in range(64)]
-    return SimulationResult(config=c, tick=request.steps, source_status="SIMULATED",
-        cells=rows, burned_area_ha=float(np.count_nonzero((state == 1) | (state == 2))),
-        active_cells=int(np.count_nonzero(state == 1)),containment_time_minutes=containment_step*c.interval_minutes if containment_step is not None else None,assumptions=[
+    provenance=layer["provenance"] if layer else {"terrain_fuel_source_status":"SIMULATED","weather_source_status":"SIMULATED","grid_alignment":"SYNTHETIC_GRID"}
+    assumptions=[
             "100 m cells represent 1 ha; time step is 10 minutes.",
             "Wind and slope modify an illustrative rate; fuel moisture dampens spread.",
             "Containment interventions mark selected cells as non-burnable; this is a counterfactual barrier, not suppression physics.",
-            "Elevation, fuel maps, and weather are synthetic unless the caller supplies validated data.",
             "This simplified model is not calibrated Rothermel and is not operational guidance.",
-        ])
+        ]
+    if layer: assumptions.insert(2,"Fuel load is scaled by a 2.5 kg/m² reference; slope degrees are scaled to the model's dimensionless slope factor.")
+    else: assumptions.insert(3,"Elevation, fuel maps, and weather are generated synthetic inputs.")
+    return SimulationResult(config=c, tick=request.steps, source_status=source_status,
+        cells=rows, burned_area_ha=float(np.count_nonzero((state == 1) | (state == 2))),
+        active_cells=int(np.count_nonzero(state == 1)),containment_time_minutes=containment_step*c.interval_minutes if containment_step is not None else None,weather_used=weather,input_provenance=provenance,assumptions=assumptions)

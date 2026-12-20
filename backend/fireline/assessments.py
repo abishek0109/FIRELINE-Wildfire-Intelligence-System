@@ -69,8 +69,22 @@ def a6_resource_capacity(resources: list[dict], tasks: list[dict]) -> dict:
         candidate=next((r for r in available if r.get("id") not in used and int(r.get("cooldown_remaining_steps",0))==0 and int(r.get("capacity_units",10**9))>=int(task.get("required_capacity",1)) and set(task.get("capabilities",[])).issubset(set(r.get("capabilities",[])))),None)
         if candidate is None: unmet.append(task.get("id")); continue
         used.add(candidate.get("id")); assignments.append({"task_id":task.get("id"),"resource_id":candidate.get("id"),"status":"PROPOSED","approval_required":True})
-    return {"assessment":"A6_RESOURCE_OPTIMISATION","assignments":assignments,"unmet_task_ids":unmet,"source_status":"SIMULATED","travel_feasibility":"UNAVAILABLE_WITHOUT_ROAD_GRAPH"}
+    statuses={r.get("source_status") for r in resources}
+    source_status=next(iter(statuses)) if len(statuses)==1 and next(iter(statuses)) in ("SIMULATED","CACHED","LIVE") else "UNAVAILABLE"
+    return {"assessment":"A6_RESOURCE_OPTIMISATION","assignments":assignments,"unmet_task_ids":unmet,"source_status":source_status,"travel_feasibility":"UNAVAILABLE_WITHOUT_ROAD_GRAPH","approval_required":True,"dispatch_issued":False}
 
 def a7_outcome(state: list[list[str]], tick: int, cell_area_ha: float=1.0) -> dict:
     flat=[v for row in state for v in row]
     return {"assessment":"A7_OUTCOME","burned_area_ha":sum(v in ("BURNING","BURNED") for v in flat)*cell_area_ha,"active_cells":sum(v=="BURNING" for v in flat),"elapsed_minutes":tick*10,"containment_time_minutes":tick*10 if not any(v=="BURNING" for v in flat) else None,"source_status":"SIMULATED"}
+
+def afterburn_assessment(simulation_result:dict)->dict:
+    """Summarize the modeled burn footprint without claiming observed damage."""
+    cells=simulation_result.get("cells",[])
+    burned=[]; active=0; intensities=[]
+    for y,row in enumerate(cells):
+        for x,cell in enumerate(row):
+            if cell.get("state")=="BURNING": active+=1
+            if cell.get("state") in ("BURNING","BURNED"):
+                burned.append((x,y)); intensities.append(float(cell.get("intensity",0)))
+    perimeter=a3_propagation(simulation_result)["perimeter_cells"]
+    return {"assessment":"AFTERBURN_SIMULATION_FOOTPRINT","source_status":simulation_result.get("source_status","UNAVAILABLE"),"burned_area_ha":len(burned)*1.0,"burned_cells":len(burned),"active_cells_at_end":active,"perimeter_cell_count":len(perimeter),"mean_modeled_intensity":sum(intensities)/len(intensities) if intensities else None,"dataset_provenance":simulation_result.get("input_provenance",{}),"unavailable_impacts":{"soil_erosion":"UNAVAILABLE_WITHOUT_POST_FIRE_SOIL_DATA","vegetation_recovery":"UNAVAILABLE_WITHOUT_FOLLOW_UP_OBSERVATIONS","infrastructure_damage":"UNAVAILABLE_WITHOUT_VERIFIED_ASSET_INSPECTIONS","air_quality":"UNAVAILABLE_WITHOUT_AIR_QUALITY_OBSERVATIONS"},"limitations":["This describes the model output footprint, not a verified fire perimeter or measured ecological impact.","Intensity is an uncalibrated model indicator; no damage classes are inferred."]}

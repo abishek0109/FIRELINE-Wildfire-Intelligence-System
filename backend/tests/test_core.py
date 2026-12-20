@@ -1,13 +1,16 @@
 from fireline.synthetic import generate_grid
-from fireline.assessments import a1_data_quality, a2_ignition_and_vulnerability, a4_uncertainty, a6_resource_capacity
+from fireline.assessments import a1_data_quality, a2_ignition_and_vulnerability, a4_uncertainty, a6_resource_capacity, afterburn_assessment
 from fireline.schemas import SimulationRequest
 from fireline.simulation import run
 from fastapi.testclient import TestClient
 from fireline.main import app
 from fireline.engines import run_engines
 from fireline.orchestrator import run_coordination
-from fireline import data_registry, model_pipeline
+from fireline import data_registry, model_pipeline, run_history
 from fireline.scenarios import compare_scenarios
+from fireline.synthetic import generate_grid
+import csv
+import io
 import pytest
 
 def test_synthetic_grid_is_reproducible_and_labelled():
@@ -30,9 +33,33 @@ def test_a2_keeps_exposure_separate_from_ignition_risk():
     assert result["asset_exposure"][0]["consequence"]=="HIGH"
 
 def test_resource_allocation_does_not_double_book():
-    result=a6_resource_capacity([{"id":"crew-1","status":"AVAILABLE","capabilities":["handline"]}], [{"id":"t1","capabilities":["handline"]},{"id":"t2","capabilities":["handline"]}])
+    result=a6_resource_capacity([{"id":"crew-1","status":"AVAILABLE","capabilities":["handline"],"source_status":"SIMULATED"}], [{"id":"t1","capabilities":["handline"]},{"id":"t2","capabilities":["handline"]}])
     assert len(result["assignments"])==1
     assert result["unmet_task_ids"]==["t2"]
+    assert result["source_status"]=="SIMULATED" and result["dispatch_issued"] is False
+
+def test_resource_planning_api_returns_feasible_proposals_only():
+    client=TestClient(app)
+    roster=client.get("/api/v1/resources").json()
+    assert len(roster["items"])==6 and roster["source_status"]=="SIMULATED"
+    tasks=[{"id":f"task-{i}","capabilities":["containment"],"required_capacity":8,"priority":10-i} for i in range(4)]
+    result=client.post("/api/v1/resources/allocate",json={"seed":2026,"tasks":tasks}).json()
+    assert len(result["assignments"])==3 and len(result["unmet_task_ids"])==1
+    assert len({a["resource_id"] for a in result["assignments"]})==3
+    assert result["approval_required"] and not result["dispatch_issued"]
+
+def test_alert_feed_labels_registry_flags_without_claiming_live_monitoring(tmp_path,monkeypatch):
+    monkeypatch.setattr(run_history,"RUNS_HOME",tmp_path/"runs")
+    monkeypatch.setattr(run_history,"INDEX_FILE",tmp_path/"runs"/"index.json")
+    monkeypatch.setattr(data_registry,"UPLOAD_HOME",tmp_path/"uploads")
+    monkeypatch.setattr(data_registry,"REGISTRY_FILE",tmp_path/"datasets"/"index.json")
+    monkeypatch.setattr(model_pipeline,"MODEL_HOME",tmp_path/"models")
+    monkeypatch.setattr(model_pipeline,"REGISTRY_PATH",tmp_path/"models"/"index.json")
+    payload=TestClient(app).get("/api/v1/alerts").json()
+    feed=next(item for item in payload["items"] if item["alert_id"]=="LIVE_FEEDS_UNAVAILABLE")
+    assert payload["source_status"]=="SIMULATED"
+    assert feed["source_status"]=="UNAVAILABLE"
+    assert "not connected" in feed["title"]
 
 def test_uncertainty_reduces_without_validation_and_freshness():
     result=a4_uncertainty("SIMULATED",.1,None,False)
@@ -51,6 +78,38 @@ def test_synthetic_simulator_refuses_live_or_cached_label():
         run(SimulationRequest(source_status="CACHED"))
     response=TestClient(app).post("/api/v1/simulation/run",json={"source_status":"LIVE"})
     assert response.status_code==422
+
+def test_registered_canonical_grid_runs_with_cached_provenance(tmp_path,monkeypatch):
+    monkeypatch.setattr(data_registry,"UPLOAD_HOME",tmp_path/"uploads")
+    monkeypatch.setattr(data_registry,"REGISTRY_FILE",tmp_path/"registry"/"datasets.json")
+    monkeypatch.setattr(run_history,"RUNS_HOME",tmp_path/"runs")
+    monkeypatch.setattr(run_history,"INDEX_FILE",tmp_path/"runs"/"index.json")
+    rows=generate_grid(44)
+    for row in rows: row.pop("source_status",None)
+    stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
+    dataset=data_registry.ingest_dataset("canonical-grid.csv",stream.getvalue().encode(),"ORGANISER","grid-source-44")
+    result=run(SimulationRequest(dataset_id=dataset["dataset_id"],dataset_version=dataset["version"],steps=3))
+    assert dataset["quality_status"]=="VALID" and dataset["status"]=="CACHED"
+    assert result.source_status=="CACHED"
+    assert result.input_provenance["sha256"]==dataset["sha256"]
+    assert result.input_provenance["spatial_alignment"]=="GRID_INDEX_ONLY_REFERENCE_CRS_NOT_VERIFIED"
+    assert result.weather_used.temperature_c==pytest.approx(sum(float(r["temperature_c"]) for r in rows)/4096)
+    assert result==run(SimulationRequest(dataset_id=dataset["dataset_id"],dataset_version=dataset["version"],steps=3))
+    response=TestClient(app).post("/api/v1/simulation/run",json={"dataset_id":dataset["dataset_id"],"dataset_version":dataset["version"],"steps":1})
+    assert response.status_code==200 and response.json()["source_status"]=="CACHED"
+    comparison=compare_scenarios(SimulationRequest(dataset_id=dataset["dataset_id"],dataset_version=dataset["version"],steps=3))
+    assert comparison["source_status"]=="CACHED"
+    assert comparison["matched_inputs"]["dataset_version"]==dataset["version"]
+    assert comparison["candidate"]["source_status"]=="CACHED"
+
+def test_registered_grid_rejects_incomplete_coverage_without_filling_cells(tmp_path,monkeypatch):
+    monkeypatch.setattr(data_registry,"UPLOAD_HOME",tmp_path/"uploads")
+    monkeypatch.setattr(data_registry,"REGISTRY_FILE",tmp_path/"registry"/"datasets.json")
+    row=generate_grid(2)[0]
+    stream=io.StringIO();writer=csv.DictWriter(stream,fieldnames=list(row));writer.writeheader();writer.writerow(row)
+    dataset=data_registry.ingest_dataset("partial-grid.csv",stream.getvalue().encode(),"ORGANISER")
+    with pytest.raises(ValueError,match="all 4096 unique cells"):
+        run(SimulationRequest(dataset_id=dataset["dataset_id"]))
 
 def test_containment_cells_are_explicit_nonburnable_and_repeatable():
     baseline=run(SimulationRequest(steps=8))
@@ -82,12 +141,22 @@ def test_local_api_health_and_quality_contract():
     quality=client.get("/api/v1/assessments/a1").json()
     assert quality["row_count"]==4096 and quality["passed"]
 
-def test_simulation_api_returns_grid_and_provenance():
+def test_simulation_api_returns_grid_and_persists_run_history(tmp_path,monkeypatch):
+    monkeypatch.setattr(run_history,"RUNS_HOME",tmp_path/"runs")
+    monkeypatch.setattr(run_history,"INDEX_FILE",tmp_path/"runs"/"index.json")
     response=TestClient(app).post("/api/v1/simulation/run",json={"steps":1})
     assert response.status_code==200
     payload=response.json()
-    assert len(payload["cells"])==64 and len(payload["cells"][0])==64
-    assert payload["source_status"]=="SIMULATED"
+    assert len(payload["result"]["cells"])==64 and len(payload["result"]["cells"][0])==64
+    assert payload["source_status"]==payload["result"]["source_status"]=="SIMULATED"
+    listed=TestClient(app).get("/api/v1/simulation/runs").json()
+    assert listed["count"]==1 and listed["items"][0]["run_id"]==payload["run_id"]
+    detail=TestClient(app).get(f"/api/v1/simulation/runs/{payload['run_id']}").json()
+    assert detail["result"]["burned_area_ha"]==payload["burned_area_ha"]
+    afterburn=TestClient(app).get(f"/api/v1/simulation/runs/{payload['run_id']}/afterburn")
+    assert afterburn.status_code==200
+    assert afterburn.json()["burned_area_ha"]==payload["result"]["burned_area_ha"]
+    assert afterburn.json()["unavailable_impacts"]["soil_erosion"].startswith("UNAVAILABLE")
 
 def test_five_engine_facades_return_versioned_results():
     result=run_engines(SimulationRequest(steps=1))
