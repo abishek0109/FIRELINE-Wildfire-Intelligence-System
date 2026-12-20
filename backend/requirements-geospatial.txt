@@ -1,5 +1,0 @@
-# Optional readers for dataset formats beyond CSV/GeoJSON.
-openpyxl>=3.1,<4
-rasterio>=1.4,<2
-xarray>=2024.10,<2027
-h5netcdf>=1.4,<2

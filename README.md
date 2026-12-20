@@ -1,70 +1,124 @@
-# FIRELINE
+# FIRELINE — AI-Powered Wildfire Intelligence & Command System (`version-3`)
 
-Wildfire intelligence, simulation and decision support for local operation. This repository contains a web-first implementation with a React/TypeScript command interface and a Python/FastAPI service boundary.
+**PREDICT. PREVENT. ADAPT. CONTAIN.**
 
-## Status
+> **Branch:** `version-3` — Deep Forest-Pine & Ivory Command Interface Edition  
+> Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE**.
 
-Version 1 establishes the web-first FIRELINE prototype. The current local, unpushed `version-2` branch adds a complete canonical CSV/GeoJSON grid adapter into simulation, same-grid counterfactual comparisons, saved run history, API-backed synthetic resource proposals, computed local monitoring flags, A1/A2 risk results and saved-run Afterburn summaries. Synthetic outputs do not establish real-world performance. The simulation is uncalibrated, and this is not an operational dispatch or evacuation system. Both supplied requirement PDFs have been reviewed; the traceability matrix records remaining work.
+FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, and human-in-the-loop decision-support command platform. It **never** autonomously dispatches physical firefighting teams, issues evacuation orders, or disguises simulated data as live satellite feeds.
 
-## Windows setup
+---
 
-Prerequisites: Node.js 20+, npm, Python 3.11+, and (for persistent deployment) Docker Desktop with PostgreSQL/PostGIS.
+## What's New in `version-3`
 
-1. Install frontend packages: `npm install`
-2. Start the frontend: `npm run dev`
-3. In another terminal create a virtual environment: `py -3.11 -m venv .venv`
-4. Activate it: `.venv\\Scripts\\Activate.ps1`
-5. Install backend requirements and editable package: `python -m pip install -r backend/requirements.txt` then `python -m pip install -e backend`
-6. To read Excel, GeoTIFF, and NetCDF uploads, install optional readers: `python -m pip install -r backend/requirements-geospatial.txt`
-7. Start the API: `uvicorn fireline.main:app --reload`
-8. Open `http://localhost:5173`. API docs are at `http://127.0.0.1:8000/docs`.
+- **Forest-Pine & Ivory Design System**: Deep evergreen pine collapsible sidebar (`#102B24`), recessed Active Incident switcher card, clean white breadcrumb header (`FIRELINE > Overview`), pastel-accented KPI cards, warm off-white canvas (`#F6F8F6`), hairline-bordered cards, and solid forest-emerald primary CTAs (`#1F6B4E`).
+- **Offline-Safe Light Cartographic GIS**: Leaflet tactical vector map styled for crisp readability in the light workspace, with optional online light basemap toggle in System Settings.
+- **Interactive Help & Keyboard Support**: Command Center Help modal rendered above Leaflet panes with `Escape`-key dismissal.
+- **Zero-Error Offline First Startup**: Defaults to standalone local mode (`offlineModeForced: true`) so the frontend runs smoothly with zero console/CORS errors when the FastAPI backend is not started, while keeping one-click API linking inside System Settings.
+- **Spacious Responsive Grids**: Refined 3×2 KPI layouts on Fire Simulation and Scenario Analysis, non-wrapping badges, and crisp chart gridlines/tooltips across every Recharts visualization.
 
-For a non-default API host, set `VITE_API_BASE_URL` in the local Vite environment (for example `.env.local`).
-
-To start the optional database, copy `.env.example` to `.env`, replace the local development password, then run `docker compose up -d db`.
-
-Without the API, the web shell keeps its local SIMULATED grid demonstration available. No basemap or internet connection is needed. `docker compose up -d db` starts the optional PostGIS database.
-
-The production build registers a service worker and caches the app shell/static assets after an online visit. Backend requests are not queued or cached; run the API for uploads, dataset-backed simulations and persistent run history.
-
-## Current page workflows
-
-| Page | Workflow available in the prototype |
-|---|---|
-| Overview / Live Command | Review the generated incident and local grid; Live Command loads the local roster. Incident/conditions are SIMULATED. |
-| Fire Prediction | Run inference from an activated synthetic-label model. |
-| Fire Simulation | Advance the browser demo, or select a valid registered 64×64 CSV/GeoJSON grid and run the backend simulation. |
-| Forestverse | Inspect the local grid using fire, fuel, moisture and risk display layers. |
-| Risk Assessment | Calculate A1 data checks and the A2 cell-risk assessment on the generated grid. |
-| Resource Management | Review a generated roster, choose a requested task count and preview capability/capacity/cooldown assignments. |
-| Multi-Agent Coordination | Run seven deterministic agents and review a human-approval proposal; no dispatch. |
-| Scenario Comparison | Compare a baseline and barrier counterfactual on the generated grid or a registered grid. |
-| Dataset Management | Upload, preview, validate, hash and version local datasets. |
-| Model Training | Train synthetic-label models, inspect holdout metrics and activate a version. |
-| Alerts & Monitoring | Calculate local flags from saved runs and registries; no live alerts. |
-| Afterburn | Select a saved run to review its modeled footprint; observed impacts stay unavailable. |
-| Reports & Analytics | Review saved backend run summaries and download full JSON snapshots. |
-| System Administration | Check whether the local API responds and view configured service status. |
-
-Each workflow has limitations recorded in `docs/limitations.md`; pages do not imply operational readiness.
+---
 
 ## Architecture
 
-- `frontend/`: React + TypeScript/Vite single-page application. Page state and navigation are explicit; simulation is deterministic and labelled SIMULATED.
-- `backend/fireline/`: FastAPI, Pydantic schemas, deterministic synthetic grid generator, in-process event bus and versioned engine/service modules.
-- `backend/fireline/data_registry.py`: local dataset adapters, validation, SHA-256 provenance and version registry.
-- `backend/fireline/model_pipeline.py`: grouped cross-validation, independent synthetic incident evaluation, Joblib artifacts, activation and inference.
-- `docs/`: initial design system, architecture, API contract, implementation checklist and requirement traceability.
-- `data/`: generated local samples and model artifacts (gitignored).
+```text
+FIRELINE/
+├── frontend/                   # React 18 + TypeScript + Vite + Tailwind CSS
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── layout/         # AppShell (collapsible pine sidebar + breadcrumb header)
+│   │   │   ├── map/            # TacticalMap (Leaflet) & GridCanvas64 (HTML5 Canvas)
+│   │   │   └── ui/             # MetricCard, Panel, PageHeader, Badges, ActionButton
+│   │   ├── data/               # Synthetic Nilgiris/Ooty demonstration seed data
+│   │   ├── engine/             # 64×64 landscape, cellular-automata sim, scenarios & 7 agents
+│   │   ├── pages/              # All 15 operational views
+│   │   ├── services/           # FastAPI REST client with graceful offline fallback
+│   │   ├── store/              # Unified FirelineContext with localStorage persistence
+│   │   └── types/              # Strict TypeScript domain models
+│   └── package.json
+└── backend/                    # Python FastAPI + SQLite + WebSocket
+    ├── app/
+    │   ├── main.py             # REST API & /ws/events WebSocket endpoint
+    │   ├── db.py               # SQLite schema & audit/event persistence
+    │   ├── simulation.py       # Deterministic 64×64 cellular-automata API mirror
+    │   └── agents.py           # Structured multi-agent safety & conflict evaluator
+    ├── requirements.txt
+    └── run.py
+```
 
-## Version branches
+### Tech Stack
+- **Frontend**: React 18, TypeScript, Vite 6, Tailwind CSS 3, Leaflet, Recharts, Lucide React, Framer Motion
+- **Backend**: Python FastAPI, Uvicorn (with WebSockets), Pydantic, SQLite
 
-The `version-1` branch is the current prototype baseline. Follow-up implementation snapshots can use `version-2`, `version-3`, and so on. Keep `main` reserved for the final reviewed release.
+---
 
-## Safety and data status
+## Quick Start
 
-The 64x64 demonstration uses 100 m cells and 10 minute time steps. Its spread rule is a transparent illustrative heuristic, not a calibrated Rothermel model or a trained predictor. Missing data is reported as UNAVAILABLE; generated values are SIMULATED. No real-world dispatch or autonomous evacuation decisions are made.
+### 1. Frontend (Works Offline Standalone)
 
-Run backend checks with `python -m pytest`. Frontend checks use `npm test` and `npm run build`.
+```bash
+cd frontend
+npm install
+npm run dev
+```
 
-See `docs/limitations.md` for known gaps, `docs/traceability.md` for requirement status, and `docs/test-report.md` for current checks.
+Open the local URL printed by Vite (default `http://localhost:5173`).
+
+Production build check:
+
+```bash
+cd frontend
+npm run build
+```
+
+### 2. Backend (Optional — FastAPI + SQLite + WebSocket)
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+python run.py
+```
+
+The API runs on `http://127.0.0.1:8000` (interactive docs at `http://127.0.0.1:8000/docs`).  
+To connect the frontend to the running backend, open **System Settings** and turn off **Force Offline Mode**.
+
+#### Available API & WebSocket Endpoints
+- `GET /api/health` — Backend status check
+- `GET /api/incidents` — Seeded incident list
+- `GET /api/events` — Audit and system event log
+- `POST /api/simulation/run` — Execute deterministic 64×64 simulation
+- `POST /api/agents/run` — Evaluate deterministic safety rules & inter-agent conflicts
+- `GET /api/plans/decisions` / `POST /api/plans/decisions` — Record human plan decisions
+- `POST /api/alerts/{alert_id}/ack` — Acknowledge alert
+- `GET /api/datasets` / `POST /api/datasets/upload` — Upload & validate CSV/JSON datasets
+- `WS /ws/events` — Real-time local event stream
+
+---
+
+## Modules Included
+
+1. **Command Center (Overview)** — 4 primary KPIs + readiness strip, interactive Leaflet tactical map (8 toggleable GIS layers), Incident Overview, recent alerts, AI agent activity, system log, and Help guide modal.
+2. **Forestverse** — Interactive **64 × 64** cell (4,096 cells, 100 m × 100 m) digital twin with 12 switchable GIS layers, zoom/pan, and clickable cell inspector.
+3. **Flamecast** — Rule-based `+10m` to `+60m` spread forecast timeline, arrival estimates, factor breakdown, and area growth chart.
+4. **Fire Simulation** — Deterministic propagation engine with clickable ignition cell, Start/Pause/Resume/Step +10m/Reset, playback speed, scenario presets, and live wind/moisture/fuel/suppression sliders.
+5. **Priority IQ** — Filterable and sortable asset & settlement prioritisation matrix linked to Forestverse.
+6. **BlazeNav** — Tactical routing map showing road closures (`RULE-SAFE-01`), constraints, and fleet positions.
+7. **AquaGuard** — Reservoir capacity vs. demand chart, 20% minimum reserve floor monitors, and water allocation registry.
+8. **SafeWay** — Advisory-only evacuation risk windows and corridor status (`0` autonomous orders issued).
+9. **AlertX** — Searchable, filterable alert centre with Acknowledge and manual Radio Confirm states.
+10. **AI Agent Control** — 7 structured software agents (3 Core + 4 Extended) exchanging typed findings with conflict detection and deterministic safety guardrails.
+11. **Response Plan & Approval Centre** — Role-gated Approve / Modify / Reject workflow with versioned audit history.
+12. **Scenario Analysis** — Controlled Baseline (A) vs. Optimised (B) simulation comparison under identical initial conditions with calculated deltas.
+13. **Afterburn** — Post-fire burn scar, affected vegetation breakdown, 200 m infrastructure buffer check, and restoration priorities.
+14. **Data Management** — Working CSV/JSON upload with missing-value, duplicate, and unit validation plus `LIVE / CACHED / SIMULATED / UNAVAILABLE` provenance tags.
+15. **System Settings** — Offline/degraded mode control, optional online light basemap toggle, FastAPI sync queue, role switcher, and explicit 7-state transmission legend.
+
+---
+
+## Data Honesty & Safety Commitments
+
+- **No fabricated live feeds**: All topography, incidents, weather readings, fleet positions, water capacities, and alerts are clearly labelled `SIMULATED` or `CACHED` demonstration data.
+- **No false ML claims**: Forecasts and simulations use documented deterministic demonstration rules rather than a trained ML model or live satellite ingestion.
+- **Human authority preserved**: Safety rules (`RULE-SAFE-01`..`04`) are deterministic and cannot be overridden by an LLM. Approving a plan logs governance records only and never dispatches real firefighting teams or issues evacuation orders.
