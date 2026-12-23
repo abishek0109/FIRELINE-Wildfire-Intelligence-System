@@ -2,8 +2,8 @@
 
 **PREDICT. PREVENT. ADAPT. CONTAIN.**
 
-> **Branch:** `version-5` — Full Mission 01 + The Blackout + Live Adaption Labs Integration Edition  
-> **Previous Live Demo (version-4):** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
+> **Branch:** `version-5` — Full Mission 01 + The Blackout + Live Adaption Labs + Offline–Online Hybrid Architecture  
+> **Live Demo (`version-5`):** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
 > Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE & Bonus Mission: The Blackout**.
 
 FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, and human-in-the-loop decision-support command platform. It **never** autonomously dispatches physical firefighting teams, issues evacuation orders, or disguises simulated data as live satellite feeds.
@@ -22,16 +22,22 @@ FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, a
   - **Live Adaptive Data `adapt` succeeded:** source `ebb5402c-9751-4ee7-8d38-0a7287e6ca7c` → adapted dataset **`b9283f9a-9762-4a2c-a9a9-c72427c6b637`** (`12/12` rows, **`status: succeeded`**, quality score **`7.0 → 7.8` (+11.4%)**, completion quality gain **`+13.2%`**, exported locally to `data/adaption/exports/b9283f9a-9762-4a2c-a9a9-c72427c6b637_adapted.bin`).
   - **AutoScientist `recommend-hyperparams` verified** (`google/gemma-3-4b-pt`, LoRA `r=16`, `lr=5e-5`). Fine-tuning launch requires ≥ 1,000 rows per platform policy (current effective size: 12).
   - Central SQLite Model Registry (`LOCAL` + `ADAPTION`) with explicit human approval gate & offline degraded queue. *(Credentials stored only in gitignored `.env` — never committed.)*
-- **Real 64×64 Terrain Wired into Frontend + 6 New Views:** `landscape.ts` loads `processedTerrain.json`, `ScenarioAnalysis.tsx` connects live to `POST /api/scenarios/compare`, plus **Adaption AI**, **The Blackout**, **Firewall**, **AirWatch**, **ResQ AI**, and **Why AI** (21 total views).
+- **Offline–Online Hybrid Architecture & Field Sync Hub** ([backend/app/hybrid.py](backend/app/hybrid.py), [HybridSyncHub.tsx](frontend/src/pages/HybridSyncHub.tsx)):
+  - **Offline-first field storage (`IndexedDB`):** `fireline_hybrid_db` persists field incidents, SHA-256–hashed photos/evidence, unit/equipment status updates, sync queue, conflicts, cached ICS/LCES emergency protocols, cached 64×64 risk maps, offline AI predictions, device identity, and audit logs across reloads and restarts.
+  - **Subpath-safe PWA & Service Worker** (`manifest.json`, `sw.js`): Caches the app shell, hashed bundles, and bounded optional online map tiles under both `/` and `/FIRELINE-Wildfire-Intelligence-System/`.
+  - **Real connectivity & reliable sync engine** (`syncEngine.ts`, `HybridContext.tsx`): Monitors `navigator.onLine`, `online`/`offline` events, and `/api/health` RTT latency (`ONLINE` / `DEGRADED` / `OFFLINE`). Queues changes locally, recovers interrupted `SYNCING` items on restart, pushes idempotent chunks of 5 via `POST /api/sync/batch` (`clientUuid` deduplication), retries failures with exponential backoff, and flags version conflicts (`baseVersion` vs server version) for explicit **Keep Server / Accept Client / Merge** resolution.
+  - **Hybrid ML Parity (`OFFLINE_LOCAL_ML` ↔ `ONLINE_BACKEND_ML`):** Exported read-only weights from `spread_transition_model.joblib` into `frontend/src/data/localSpreadModel.json` (`0.00e+00` numerical error vs scikit-learn) so calibrated spread-risk predictions run genuinely offline in the browser as well as on the FastAPI backend.
+  - **Control-room integration & security:** CSPRNG device tokens (`fld_*`) and 24h bearer session tokens (`fls_*`) stored as SHA-256 hashes in SQLite (WAL mode), multi-device registry (`/api/devices`), live `/ws/events` broadcasts, field-reported incidents rendered directly on the `CommandCenter` tactical map, and honest device GPS capture (`navigator.geolocation` with explicit `MANUAL_GRID` / `UNAVAILABLE` states).
+- **Real 64×64 Terrain Wired into Frontend + 7 New Views:** `landscape.ts` loads `processedTerrain.json`, `ScenarioAnalysis.tsx` connects live to `POST /api/scenarios/compare`, plus **Field Sync Hub**, **Adaption AI**, **The Blackout**, **Firewall**, **AirWatch**, **ResQ AI**, and **Why AI** (22 total views).
 - **Complete Technical Docs & Official Inputs Included:** 18 documents in `docs/`, official challenge PDFs (`PS1_1.pdf`, `PS1_THE_BLACKOUT_Participant_Release.pdf`, architecture spec), and immutable raw benchmark bundle (`PS1_THE_BLACKOUT_Wind_Shift_Datasets/`).
-- **Automated Verification:** `pytest` (**17/17 passing**) and `tsc -b && vite build` (**clean build**, 0 TypeScript errors).
+- **Automated Verification:** `pytest` (**21/21 passing** across `test_fireline.py` and `test_hybrid_sync.py`) and `tsc -b && vite build` (**clean build**, 0 TypeScript errors).
 
 - **Forest-Pine & Ivory Design System**: Deep evergreen pine collapsible sidebar (`#102B24`), recessed Active Incident switcher card, clean white breadcrumb header (`FIRELINE > Overview`), pastel-accented KPI cards, warm off-white canvas (`#F6F8F6`), hairline-bordered cards, and solid forest-emerald primary CTAs (`#1F6B4E`).
 - **Offline-Safe Light Cartographic GIS**: Leaflet tactical vector map styled for crisp readability in the light workspace, with optional online light basemap toggle in System Settings.
 - **Interactive Help & Keyboard Support**: Command Center Help modal rendered above Leaflet panes with `Escape`-key dismissal.
 - **Zero-Error Offline First Startup**: Defaults to standalone local mode (`offlineModeForced: true`) so the frontend runs smoothly with zero console/CORS errors when the FastAPI backend is not started, while keeping one-click API linking inside System Settings.
 - **Spacious Responsive Grids**: Refined 3×2 KPI layouts on Fire Simulation and Scenario Analysis, non-wrapping badges, and crisp chart gridlines/tooltips across every Recharts visualization.
-- **Branch-Scoped GitHub Pages Deployment**: Includes `.github/workflows/deploy-pages.yml` to automatically build and publish **only** the `version-4` standalone frontend to GitHub Pages with subpath-safe asset URLs.
+- **Branch-Scoped GitHub Pages Deployment**: Includes [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) to automatically build and publish **only** the `version-5` standalone frontend to GitHub Pages with subpath-safe asset, manifest, and Service Worker URLs.
 
 ---
 
@@ -127,8 +133,8 @@ python -m backend.app.ml.train_models
 # 3. Run The Blackout causal reconstruction & BLIND01/BLIND02 exports
 python -m backend.app.blackout
 
-# 4. Run full automated backend test suite
-python -m pytest -v backend/tests/test_fireline.py
+# 4. Run full automated backend & hybrid sync test suites (21 tests)
+python -m pytest -v backend/tests/test_fireline.py backend/tests/test_hybrid_sync.py
 
 # 5. Start backend API (interactive docs: http://127.0.0.1:8000/docs)
 cd backend; python run.py
@@ -146,21 +152,22 @@ See [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for the full endpoint
 - Blackout, Assessments & Engines: `/api/blackout/summary`, `/api/assessments`, `/api/assessments/A1..A7`, `/api/engines`
 - Simulation & Optimisation: `/api/simulation/run`, `/api/optimisation/allocate`, `/api/scenarios/compare`
 - Agents, Governance & Sync: `/api/agents/run`, `/api/plans/decisions`, `/api/alerts/{id}/ack`, `/api/sync/items`
+- Hybrid Field Operations & Multi-Device Sync: `/api/auth/operators`, `/api/auth/session`, `/api/auth/logout`, `/api/devices`, `/api/devices/register`, `/api/devices/{id}/heartbeat`, `/api/sync/batch`, `/api/sync/status`, `/api/sync/conflicts`, `/api/sync/conflicts/{id}/resolve`, `/api/field/incidents`, `/api/field/incidents/{id}/evidence`, `/api/field/evidence/{id}`, `/api/field/units`, `/api/field/units/{id}/status`, `/api/protocols`, `/api/audit/logs`, `/api/ai/hybrid-status`, `/api/ai/assess-incident`
 - Adaption AI & Model Registry: `/api/adaption/*`, `/api/models/*`
 
 ---
 
-## Deployment (GitHub Pages — `version-4` Only)
+## Deployment (GitHub Pages — `version-5` Only)
 
-The repository includes [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml), which builds and deploys **only** the `version-4` branch (`on.push.branches: [version-4]`) without touching `main` or earlier version branches.
+The repository includes [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml), which builds and deploys **only** the `version-5` branch (`on.push.branches: [version-5]`) without touching `main` or earlier version branches.
 
-- **Build command:** Runs `npx tsc -b` and `npx vite build --base=/FIRELINE-Wildfire-Intelligence-System/` from `frontend/`, then uploads `frontend/dist`.
+- **Build command:** Runs `npx tsc -b` and `npx vite build --base=/FIRELINE-Wildfire-Intelligence-System/` from `frontend/`, then uploads `frontend/dist` (with subpath-safe `manifest.json` and `sw.js`).
 - **One-time GitHub settings:**
   1. **Settings → Pages → Source:** select **GitHub Actions**.
-  2. **Settings → Environments → `github-pages` → Deployment branches and tags:** allow **`version-4`**.
+  2. **Settings → Environments → `github-pages` → Deployment branches and tags:** allow **`version-5`**.
   3. Ensure the repository is **public** if using GitHub Free.
 - **Public URL:** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/
-- **Note:** Only the standalone offline frontend is deployed on GitHub Pages; the optional FastAPI backend runs locally.
+- **Note:** Only the standalone offline-first frontend is deployed on GitHub Pages (including IndexedDB persistence, Service Worker caching, cached protocols, and `OFFLINE_LOCAL_ML`). Central multi-device sync, SQLite storage, WebSocket updates, and Adaption Labs API calls require the optional FastAPI backend running locally or hosted over HTTPS.
 
 ---
 
