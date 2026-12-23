@@ -6,10 +6,12 @@ const SHELL_CACHE = 'fireline-shell-v5';
 const TILE_CACHE = 'fireline-tiles-v5';
 const MAX_CACHED_TILES = 300;
 
+const BASE_URL = self.registration.scope;
+const INDEX_URL = new URL('./index.html', BASE_URL).href;
 const SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
+  BASE_URL,
+  INDEX_URL,
+  new URL('./manifest.json', BASE_URL).href,
 ];
 
 self.addEventListener('install', (event) => {
@@ -76,7 +78,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Same-origin app shell & assets: network-first for HTML, cache-first for hashed bundles
-  if (url.origin === self.location.origin) {
+  if (url.origin === self.location.origin && url.href.startsWith(BASE_URL)) {
     if (req.mode === 'navigate' || url.pathname.endsWith('.html')) {
       event.respondWith(
         fetch(req)
@@ -87,7 +89,7 @@ self.addEventListener('fetch', (event) => {
             }
             return res;
           })
-          .catch(() => caches.match('/index.html'))
+          .catch(() => caches.match(INDEX_URL))
       );
       return;
     }
@@ -96,7 +98,7 @@ self.addEventListener('fetch', (event) => {
       caches.match(req).then((cached) => {
         if (cached) return cached;
         return fetch(req).then((res) => {
-          if (res.ok && (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.json'))) {
+          if (res.ok && (url.pathname.includes('/assets/') || url.pathname.endsWith('.json'))) {
             const copy = res.clone();
             caches.open(SHELL_CACHE).then((c) => c.put(req, copy));
           }

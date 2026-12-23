@@ -1,9 +1,9 @@
-name: Deploy version-4 to GitHub Pages
+name: Deploy version-5 to GitHub Pages
 
 on:
   push:
     branches:
-      - version-4
+      - version-5
 
 permissions:
   contents: read
@@ -21,7 +21,7 @@ jobs:
       run:
         working-directory: frontend
     steps:
-      - name: Checkout version-4
+      - name: Checkout version-5
         uses: actions/checkout@v4
 
       - name: Setup Node.js
