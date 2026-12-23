@@ -1,6 +1,7 @@
 import React from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { FirelineProvider, useFireline } from './store/FirelineContext'
+import { HybridProvider } from './store/HybridContext'
 import { AppShell } from './components/layout/AppShell'
 import { CommandCenter } from './pages/CommandCenter'
 import { Forestverse } from './pages/Forestverse'
@@ -18,6 +19,7 @@ import { Afterburn } from './pages/Afterburn'
 import { DataManagement } from './pages/DataManagement'
 import { SystemSettings } from './pages/SystemSettings'
 import { AdaptionAI } from './pages/AdaptionAI'
+import { HybridSyncHub } from './pages/HybridSyncHub'
 import { BlackoutIntel } from './pages/BlackoutIntel'
 import { Firewall } from './pages/Firewall'
 import { AirWatch } from './pages/AirWatch'
@@ -59,6 +61,8 @@ function PageRouter() {
         return <DataManagement />
       case 'adaption-ai':
         return <AdaptionAI />
+      case 'hybrid-sync':
+        return <HybridSyncHub />
       case 'blackout-intel':
         return <BlackoutIntel />
       case 'firewall':
@@ -94,9 +98,11 @@ function PageRouter() {
 export function App() {
   return (
     <FirelineProvider>
-      <AppShell>
-        <PageRouter />
-      </AppShell>
+      <HybridProvider>
+        <AppShell>
+          <PageRouter />
+        </AppShell>
+      </HybridProvider>
     </FirelineProvider>
   )
 }

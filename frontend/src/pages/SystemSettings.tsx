@@ -1,6 +1,7 @@
 import React from 'react'
 import { RefreshCw, RotateCcw, Server, ShieldCheck, Wifi, WifiOff } from 'lucide-react'
 import { useFireline } from '../store/FirelineContext'
+import { useHybrid } from '../store/HybridContext'
 import { DEMO_USERS } from '../data/seedData'
 import { SyncState } from '../types/fireline'
 import {
@@ -32,7 +33,9 @@ export function SystemSettings() {
     checkConnection,
     flushSyncQueue,
     resetDemoState,
+    setActivePage,
   } = useFireline()
+  const { syncNow, pendingCount, failedCount, networkMode, lastSuccessfulSyncAt } = useHybrid()
 
   return (
     <div className="space-y-5">
@@ -60,8 +63,10 @@ export function SystemSettings() {
                     {isOffline ? 'Operating Offline / Local Mode' : 'Local FastAPI Backend Linked'}
                   </div>
                   <div className="text-[11px] text-[#66736D]">
-                    Pending local records: {pendingSyncCount} · Last check:{' '}
-                    {new Date(lastSyncCheck).toLocaleTimeString('en-IN', { hour12: false })}
+                    Pending sync queue: {pendingCount + failedCount} (legacy: {pendingSyncCount}) · Mode: {networkMode} · Last sync:{' '}
+                    {lastSuccessfulSyncAt
+                      ? new Date(lastSuccessfulSyncAt).toLocaleTimeString('en-IN', { hour12: false })
+                      : new Date(lastSyncCheck).toLocaleTimeString('en-IN', { hour12: false })}
                   </div>
                 </div>
               </div>
@@ -107,8 +112,17 @@ export function SystemSettings() {
                   onChange={(e) => updateSettings({ apiBaseUrl: e.target.value })}
                   className="flex-1 rounded-lg border border-[#D4DCD7] bg-[#F8FAF8] px-3 py-1.5 font-mono text-xs text-[#14231D] outline-none focus:border-[#1F6B4E] focus:bg-white"
                 />
-                <ActionButton variant="secondary" onClick={flushSyncQueue}>
+                <ActionButton
+                  variant="secondary"
+                  onClick={async () => {
+                    await flushSyncQueue()
+                    await syncNow(true)
+                  }}
+                >
                   <Server className="h-3.5 w-3.5" /> Sync Queue
+                </ActionButton>
+                <ActionButton variant="primary" onClick={() => setActivePage('hybrid-sync')}>
+                  Open Sync Hub
                 </ActionButton>
               </div>
               <p className="mt-1.5 text-[11px] text-[#66736D]">

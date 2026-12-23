@@ -687,8 +687,7 @@ export function FirelineProvider({ children }: { children: React.ReactNode }) {
   const flushSyncQueue = useCallback(async () => {
     await checkConnection()
     if (!settings.offlineModeForced && backendConnected) {
-      setPendingSyncCount(0)
-      addEvent('INFO', 'SYNC', 'Pending local records checked against local FastAPI backend.', 'SERVER_ACK')
+      addEvent('INFO', 'SYNC', 'Connectivity verified with local FastAPI backend. Running Hybrid Sync Engine.', 'UPLOAD_IN_PROGRESS')
     } else {
       addEvent('WARN', 'SYNC', 'Cannot synchronise while offline or backend unreachable; records remain saved locally.', 'UPLOAD_PENDING')
     }

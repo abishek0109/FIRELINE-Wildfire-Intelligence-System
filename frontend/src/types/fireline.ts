@@ -18,6 +18,7 @@ export type NavPageId =
   | 'afterburn'
   | 'blackout-intel'
   | 'adaption-ai'
+  | 'hybrid-sync'
   | 'data-management'
   | 'system-settings'
 

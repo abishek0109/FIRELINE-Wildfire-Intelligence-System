@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react'
 import { useFireline } from '../../store/FirelineContext'
+import { useHybrid } from '../../store/HybridContext'
 import { NavPageId } from '../../types/fireline'
 import { DEMO_USERS } from '../../data/seedData'
 
@@ -60,6 +61,7 @@ export const NAV_ITEMS: Array<{
   { id: 'scenario-analysis', label: 'Scenario Analysis', icon: <GitCompareArrows className="h-[17px] w-[17px]" /> },
   { id: 'afterburn', label: 'Afterburn', icon: <Activity className="h-[17px] w-[17px]" /> },
   { id: 'adaption-ai', label: 'Adaption AI', icon: <Sparkles className="h-[17px] w-[17px]" />, section: 'PLATFORM' },
+  { id: 'hybrid-sync', label: 'Field Sync Hub', icon: <Wifi className="h-[17px] w-[17px]" /> },
   { id: 'data-management', label: 'Data Management', icon: <Database className="h-[17px] w-[17px]" /> },
   { id: 'system-settings', label: 'System Settings', icon: <Settings className="h-[17px] w-[17px]" /> },
 ]
@@ -88,6 +90,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     settings,
     switchUser,
   } = useFireline()
+  const {
+    networkMode,
+    pendingCount,
+    failedCount,
+    conflictCount,
+    lastSuccessfulSyncAt,
+  } = useHybrid()
+  const hybridPendingTotal = pendingCount + failedCount + conflictCount
 
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -269,6 +279,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       {unackCount}
                     </span>
                   )}
+                  {!compact && item.id === 'hybrid-sync' && hybridPendingTotal > 0 && (
+                    <span className={`ml-1 rounded-full px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums ${failedCount > 0 || conflictCount > 0 ? 'bg-[#DC2626]' : 'bg-[#D97706]'}`}>
+                      {hybridPendingTotal}
+                    </span>
+                  )}
                 </button>
               </React.Fragment>
             )
@@ -278,19 +293,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         {/* Footer Status & User */}
         <div className="shrink-0 border-t border-[#1D4238] bg-[#0C211B] p-3 space-y-2">
           {!compact && (
-            <div className="flex items-center justify-between text-[11px] px-1">
+            <button
+              onClick={() => handleNav('hybrid-sync')}
+              className="flex w-full items-center justify-between text-[11px] px-1 rounded hover:bg-[#14332B] py-1 transition-colors"
+              title="Open Offline-Online Sync Hub"
+            >
               <span className="flex items-center gap-1.5 text-[#9AB8AD]">
-                {isOffline ? (
-                  <WifiOff className="h-3.5 w-3.5 text-[#F59E0B]" />
-                ) : (
+                {networkMode === 'ONLINE' ? (
                   <Wifi className="h-3.5 w-3.5 text-[#4ADE80]" />
+                ) : (
+                  <WifiOff className="h-3.5 w-3.5 text-[#F59E0B]" />
                 )}
-                <span>{isOffline ? 'Offline · Local' : 'Local API Linked'}</span>
+                <span>{networkMode === 'ONLINE' ? 'Hybrid · Online' : networkMode === 'DEGRADED' ? 'Degraded · Local' : 'Offline · Local'}</span>
               </span>
               <span className="font-mono text-[10px] text-[#75978B]">
-                {backendConnected && !settings.offlineModeForced ? 'SYNC OK' : `${pendingSyncCount} local`}
+                {hybridPendingTotal > 0
+                  ? `${hybridPendingTotal} queued`
+                  : lastSuccessfulSyncAt
+                    ? 'SYNC OK'
+                    : isOffline || !backendConnected
+                      ? `${pendingSyncCount} local`
+                      : 'READY'}
               </span>
-            </div>
+            </button>
           )}
 
           <button
@@ -358,18 +383,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
           {/* Right Utilities */}
           <div className="flex items-center gap-3 sm:gap-4 shrink-0">
-            {/* Data Status Pill */}
+            {/* Data & Hybrid Connectivity Pill */}
             <button
-              onClick={() => handleNav('data-management')}
+              onClick={() => handleNav('hybrid-sync')}
               className={`hidden sm:inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[10px] font-bold uppercase tracking-[0.06em] transition-colors ${
-                isOffline
-                  ? 'border-[#CFE0FA] bg-[#EBF3FD] text-[#2563EB] hover:bg-[#DCE9FC]'
-                  : 'border-[#C6E6D6] bg-[#E6F4EE] text-[#166534] hover:bg-[#D5ECE1]'
+                networkMode === 'ONLINE'
+                  ? 'border-[#C6E6D6] bg-[#E6F4EE] text-[#166534] hover:bg-[#D5ECE1]'
+                  : 'border-[#F4DFB4] bg-[#FEF5E6] text-[#9A6008] hover:bg-[#FCEBD0]'
               }`}
-              title="View data provenance and sync status"
+              title="Open Offline-Online Field Sync Hub"
             >
-              <span className={`h-1.5 w-1.5 rounded-full ${isOffline ? 'bg-[#2563EB]' : 'bg-[#16A34A]'}`} />
-              {isOffline ? 'Simulated Data' : 'Local API · Sim'}
+              <span className={`h-1.5 w-1.5 rounded-full ${networkMode === 'ONLINE' ? 'bg-[#16A34A]' : 'bg-[#D97706]'}`} />
+              {networkMode === 'ONLINE' ? 'Online · Hybrid' : networkMode === 'DEGRADED' ? 'Degraded · Local' : 'Offline · Local'}
+              {hybridPendingTotal > 0 ? ` (${hybridPendingTotal})` : ''}
             </button>
 
             {/* Compact Environmental Telemetry */}

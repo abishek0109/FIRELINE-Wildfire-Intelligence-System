@@ -18,6 +18,9 @@ import {
   X,
 } from 'lucide-react'
 import { useFireline } from '../store/FirelineContext'
+import { useHybrid } from '../store/HybridContext'
+import { cellToLatLon } from '../engine/landscape'
+import { Incident } from '../types/fireline'
 import { TacticalMap } from '../components/map/TacticalMap'
 import {
   ActionButton,
@@ -55,6 +58,7 @@ export function CommandCenter() {
   } = useFireline()
 
   const [helpOpen, setHelpOpen] = useState(false)
+  const { fieldIncidents, networkMode, pendingCount, failedCount } = useHybrid()
 
   useEffect(() => {
     if (!helpOpen) return
@@ -65,9 +69,49 @@ export function CommandCenter() {
     return () => window.removeEventListener('keydown', onKey)
   }, [helpOpen])
 
-  const activeIncidentsCount = incidents.filter((i) => i.status === 'ACTIVE' || i.status === 'CONTAINING').length
-  const criticalCount = incidents.filter((i) => i.riskLevel === 'CRITICAL').length
-  const highCount = incidents.filter((i) => i.riskLevel === 'HIGH').length
+  // Merge live/offline field-reported incidents onto the control-room map
+  const combinedIncidents: Incident[] = React.useMemo(() => {
+    const mapped: Incident[] = fieldIncidents.map((fi) => {
+      const [gridLat, gridLon] = cellToLatLon(fi.gridRow, fi.gridCol)
+      const lat = fi.lat ?? gridLat
+      const lon = fi.lon ?? gridLon
+      return {
+        id: fi.id,
+        name: fi.name,
+        sector: fi.sector,
+        locationLabel:
+          fi.gpsSource === 'DEVICE_GPS' && fi.lat !== null
+            ? `${fi.lat.toFixed(4)}° N, ${fi.lon?.toFixed(4)}° E (Device GPS)`
+            : `Grid (${fi.gridRow},${fi.gridCol}) · ${fi.gpsSource}`,
+        lat,
+        lon,
+        gridRow: fi.gridRow,
+        gridCol: fi.gridCol,
+        status: fi.status,
+        riskLevel: fi.riskLevel,
+        detectionSource: `${fi.detectionSource} (${fi.syncStatus})`,
+        lastObservation: fi.updatedAt,
+        confidencePct: fi.aiRiskScore !== null && fi.aiRiskScore !== undefined ? Math.round(fi.aiRiskScore * 100) : 70,
+        freshnessLabel: `FIELD · ${fi.syncStatus} (v${fi.version})`,
+        dataStatus: fi.syncStatus === 'SYNCED' ? 'LIVE' : 'CACHED',
+        activeAreaHa: fi.activeAreaHa,
+        predictedAreaHa: Math.max(fi.activeAreaHa * 1.6, fi.activeAreaHa),
+        perimeterKm: Number((Math.sqrt(Math.max(fi.activeAreaHa, 1)) * 0.4).toFixed(1)),
+        windSpeedKmh: simConfig.windSpeedKmh,
+        windDirDeg: simConfig.windDirDeg,
+        humidityPct: simConfig.humidityPct,
+        tempC: simConfig.tempC,
+        fuelMoisturePct: simConfig.moisturePct,
+        notes: fi.notes,
+        isSimulated: false,
+      }
+    })
+    return [...incidents, ...mapped]
+  }, [fieldIncidents, incidents, simConfig])
+
+  const activeIncidentsCount = combinedIncidents.filter((i) => i.status === 'ACTIVE' || i.status === 'CONTAINING').length
+  const criticalCount = combinedIncidents.filter((i) => i.riskLevel === 'CRITICAL').length
+  const highCount = combinedIncidents.filter((i) => i.riskLevel === 'HIGH').length
   const latestSim = simState.history[simState.history.length - 1]
   const projected60 = forecast.snapshots[forecast.snapshots.length - 1]?.burnedAreaHa ?? selectedIncident.predictedAreaHa
   const availableUnits = units.filter((u) => u.status === 'AVAILABLE' || u.status === 'STANDBY').length
@@ -81,6 +125,10 @@ export function CommandCenter() {
         subtitle="A clear view of incidents, landscape conditions, and response readiness."
         actions={
           <>
+            <ActionButton variant="secondary" onClick={() => setActivePage('hybrid-sync')}>
+              <Activity className="h-3.5 w-3.5 text-[#1F6B4E]" />
+              {networkMode} {pendingCount + failedCount > 0 ? `(${pendingCount + failedCount})` : ''}
+            </ActionButton>
             <ActionButton variant="secondary" onClick={() => setHelpOpen(true)}>
               <HelpCircle className="h-3.5 w-3.5 text-[#5E6D66]" /> Help
             </ActionButton>
@@ -149,7 +197,7 @@ export function CommandCenter() {
         >
           <div className="p-3">
             <TacticalMap
-              incidents={incidents}
+              incidents={combinedIncidents}
               selectedIncidentId={selectedIncident.id}
               onSelectIncident={setSelectedIncidentId}
               fireStates={simState.states}

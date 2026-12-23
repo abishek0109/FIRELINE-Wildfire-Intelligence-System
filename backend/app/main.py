@@ -19,6 +19,7 @@ load_dotenv()
 
 from .agents import evaluate_agents
 from .api.adaption import router as adaption_router
+from .hybrid import init_hybrid_schema, router as hybrid_router, set_broadcast_callback
 from .assessments import (
     run_a1_data_quality,
     run_a2_ignition_risk,
@@ -59,7 +60,9 @@ from .simulation import run_demo_simulation
 @asynccontextmanager
 async def lifespan(_app: FastAPI):
     init_db()
+    init_hybrid_schema()
     ensure_registry_schema()
+    set_broadcast_callback(ws_manager.broadcast)
     yield
 
 
@@ -82,6 +85,7 @@ app.add_middleware(
 )
 
 app.include_router(adaption_router)
+app.include_router(hybrid_router)
 
 
 class ConnectionManager:
