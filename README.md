@@ -1,9 +1,9 @@
-# FIRELINE — AI-Powered Wildfire Intelligence & Command System (`version-5`)
+# FIRELINE — AI-Powered Wildfire Intelligence & Command System
 
 **PREDICT. PREVENT. ADAPT. CONTAIN.**
 
-> **Branch:** `version-5` — Full Mission 01 + The Blackout + Live Adaption Labs + Offline–Online Hybrid Architecture  
-> **Live Demo (`version-5`):** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
+> **Branch:** `main` (final release promoted from `version-5`) — Mission 01 + The Blackout + Live Adaption Labs + Offline–Online Hybrid Architecture  
+> **Live Demo:** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
 > Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE & Bonus Mission: The Blackout**.
 
 FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, and human-in-the-loop decision-support command platform. It **never** autonomously dispatches physical firefighting teams, issues evacuation orders, or disguises simulated data as live satellite feeds.
@@ -27,6 +27,7 @@ FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, a
   - **Subpath-safe PWA & Service Worker** (`manifest.json`, `sw.js`): Caches the app shell, hashed bundles, and bounded optional online map tiles under both `/` and `/FIRELINE-Wildfire-Intelligence-System/`.
   - **Real connectivity & reliable sync engine** (`syncEngine.ts`, `HybridContext.tsx`): Monitors `navigator.onLine`, `online`/`offline` events, and `/api/health` RTT latency (`ONLINE` / `DEGRADED` / `OFFLINE`). Queues changes locally, recovers interrupted `SYNCING` items on restart, pushes idempotent chunks of 5 via `POST /api/sync/batch` (`clientUuid` deduplication), retries failures with exponential backoff, and flags version conflicts (`baseVersion` vs server version) for explicit **Keep Server / Accept Client / Merge** resolution.
   - **Hybrid ML Parity (`OFFLINE_LOCAL_ML` ↔ `ONLINE_BACKEND_ML`):** Exported read-only weights from `spread_transition_model.joblib` into `frontend/src/data/localSpreadModel.json` (`0.00e+00` numerical error vs scikit-learn) so calibrated spread-risk predictions run genuinely offline in the browser as well as on the FastAPI backend.
+  - **Cached Offline Intelligence Snapshots:** Verified read-only snapshots (`cachedBlackoutSummary.json`, `cachedWhyAiSnapshot.json`) allow **The Blackout** and **Why AI** to display real benchmark metrics, 15 checkpoints, feature importance, 5 Engines, and 7 Assessments even offline or on static GitHub Pages (`AirWatch` honestly stays `UNAVAILABLE` with no fabricated PM2.5/AQI).
   - **Control-room integration & security:** CSPRNG device tokens (`fld_*`) and 24h bearer session tokens (`fls_*`) stored as SHA-256 hashes in SQLite (WAL mode), multi-device registry (`/api/devices`), live `/ws/events` broadcasts, field-reported incidents rendered directly on the `CommandCenter` tactical map, and honest device GPS capture (`navigator.geolocation` with explicit `MANUAL_GRID` / `UNAVAILABLE` states).
 - **Real 64×64 Terrain Wired into Frontend + 7 New Views:** `landscape.ts` loads `processedTerrain.json`, `ScenarioAnalysis.tsx` connects live to `POST /api/scenarios/compare`, plus **Field Sync Hub**, **Adaption AI**, **The Blackout**, **Firewall**, **AirWatch**, **ResQ AI**, and **Why AI** (22 total views).
 - **Complete Technical Docs & Official Inputs Included:** 18 documents in `docs/`, official challenge PDFs (`PS1_1.pdf`, `PS1_THE_BLACKOUT_Participant_Release.pdf`, architecture spec), and immutable raw benchmark bundle (`PS1_THE_BLACKOUT_Wind_Shift_Datasets/`).
@@ -37,7 +38,7 @@ FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, a
 - **Interactive Help & Keyboard Support**: Command Center Help modal rendered above Leaflet panes with `Escape`-key dismissal.
 - **Zero-Error Offline First Startup**: Defaults to standalone local mode (`offlineModeForced: true`) so the frontend runs smoothly with zero console/CORS errors when the FastAPI backend is not started, while keeping one-click API linking inside System Settings.
 - **Spacious Responsive Grids**: Refined 3×2 KPI layouts on Fire Simulation and Scenario Analysis, non-wrapping badges, and crisp chart gridlines/tooltips across every Recharts visualization.
-- **Branch-Scoped GitHub Pages Deployment**: Includes [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) to automatically build and publish **only** the `version-5` standalone frontend to GitHub Pages with subpath-safe asset, manifest, and Service Worker URLs.
+- **Branch-Scoped GitHub Pages Deployment**: Includes [.github/workflows/deploy-pages.yml](.github/workflows/deploy-pages.yml) to automatically build and publish the standalone frontend from `version-5` (synced identically to `main` for final release) with subpath-safe asset, manifest, and Service Worker URLs.
 
 ---
 
@@ -167,7 +168,7 @@ The repository includes [.github/workflows/deploy-pages.yml](.github/workflows/d
   2. **Settings → Environments → `github-pages` → Deployment branches and tags:** allow **`version-5`**.
   3. Ensure the repository is **public** if using GitHub Free.
 - **Public URL:** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/
-- **Note:** Only the standalone offline-first frontend is deployed on GitHub Pages (including IndexedDB persistence, Service Worker caching, cached protocols, and `OFFLINE_LOCAL_ML`). Central multi-device sync, SQLite storage, WebSocket updates, and Adaption Labs API calls require the optional FastAPI backend running locally or hosted over HTTPS.
+- **Note:** Only the standalone offline-first frontend is deployed on GitHub Pages (including IndexedDB persistence, Service Worker caching, cached protocols, cached **The Blackout** & **Why AI** benchmark snapshots, and `OFFLINE_LOCAL_ML`). Central multi-device sync, SQLite storage, WebSocket updates, and Adaption Labs API calls require the optional FastAPI backend running locally or hosted over HTTPS.
 
 ---
 
