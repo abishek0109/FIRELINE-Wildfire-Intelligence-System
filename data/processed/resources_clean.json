@@ -1,0 +1,71 @@
+{
+  "units": [
+    {
+      "unitId": "U1",
+      "startCell": "C0000",
+      "startRow": 0,
+      "startCol": 0,
+      "speedMPerMin": 90.0,
+      "capacityCells": 8,
+      "cooldownMin": 30,
+      "dataStatus": "CACHED",
+      "source": "core_reference/resources.csv"
+    },
+    {
+      "unitId": "U2",
+      "startCell": "C0063",
+      "startRow": 0,
+      "startCol": 63,
+      "speedMPerMin": 80.0,
+      "capacityCells": 10,
+      "cooldownMin": 40,
+      "dataStatus": "CACHED",
+      "source": "core_reference/resources.csv"
+    },
+    {
+      "unitId": "U3",
+      "startCell": "C4032",
+      "startRow": 63,
+      "startCol": 0,
+      "speedMPerMin": 70.0,
+      "capacityCells": 12,
+      "cooldownMin": 45,
+      "dataStatus": "CACHED",
+      "source": "core_reference/resources.csv"
+    },
+    {
+      "unitId": "U4",
+      "startCell": "C4095",
+      "startRow": 63,
+      "startCol": 63,
+      "speedMPerMin": 100.0,
+      "capacityCells": 6,
+      "cooldownMin": 25,
+      "dataStatus": "CACHED",
+      "source": "core_reference/resources.csv"
+    },
+    {
+      "unitId": "U5",
+      "startCell": "C0032",
+      "startRow": 0,
+      "startCol": 32,
+      "speedMPerMin": 60.0,
+      "capacityCells": 14,
+      "cooldownMin": 50,
+      "dataStatus": "CACHED",
+      "source": "core_reference/resources.csv"
+    },
+    {
+      "unitId": "U6",
+      "startCell": "C2048",
+      "startRow": 32,
+      "startCol": 0,
+      "speedMPerMin": 85.0,
+      "capacityCells": 9,
+      "cooldownMin": 35,
+      "dataStatus": "CACHED",
+      "source": "core_reference/resources.csv"
+    }
+  ],
+  "count": 6
+}

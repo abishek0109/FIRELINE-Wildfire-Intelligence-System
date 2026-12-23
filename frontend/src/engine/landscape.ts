@@ -1,4 +1,5 @@
 import { FuelType, GridCell } from '../types/fireline'
+import processedTerrain from '../data/processedTerrain.json'
 
 export const GRID_SIZE = 64
 export const CELL_SIZE_M = 100 // 100m x 100m = 1 hectare per cell
@@ -26,38 +27,6 @@ export function latLonToCell(lat: number, lon: number): [number, number] {
   const row = Math.floor((SECTOR_BOUNDS[1][0] - lat) / LAT_STEP)
   const col = Math.floor((lon - SECTOR_BOUNDS[0][1]) / LON_STEP)
   return [Math.max(0, Math.min(GRID_SIZE - 1, row)), Math.max(0, Math.min(GRID_SIZE - 1, col))]
-}
-
-function hash2d(r: number, c: number, seed = 42): number {
-  const x = Math.sin(r * 127.1 + c * 311.7 + seed * 74.7) * 43758.5453123
-  return x - Math.floor(x)
-}
-
-function smoothNoise(r: number, c: number, scale: number, seed = 42): number {
-  const rs = r / scale
-  const cs = c / scale
-  const r0 = Math.floor(rs)
-  const c0 = Math.floor(cs)
-  const fr = rs - r0
-  const fc = cs - c0
-  const u = fr * fr * (3 - 2 * fr)
-  const v = fc * fc * (3 - 2 * fc)
-
-  const a = hash2d(r0, c0, seed)
-  const b = hash2d(r0, c0 + 1, seed)
-  const d = hash2d(r0 + 1, c0, seed)
-  const e = hash2d(r0 + 1, c0 + 1, seed)
-
-  return a * (1 - u) * (1 - v) + b * (1 - u) * v + d * u * (1 - v) + e * u * v
-}
-
-function fbm(r: number, c: number, seed = 101): number {
-  return (
-    smoothNoise(r, c, 24, seed) * 0.52 +
-    smoothNoise(r, c, 12, seed + 17) * 0.28 +
-    smoothNoise(r, c, 6, seed + 31) * 0.14 +
-    smoothNoise(r, c, 3, seed + 53) * 0.06
-  )
 }
 
 export const FUEL_META: Record<
@@ -168,126 +137,107 @@ function isProtectedZoneCell(r: number, c: number): boolean {
   return d1 < 9.5 || d2 < 5.5
 }
 
-export function generateDemoLandscape(): GridCell[] {
-  const heights: number[][] = Array.from({ length: GRID_SIZE }, () => new Array(GRID_SIZE).fill(0))
+interface ProcessedTerrainBundle {
+  elevationM: number[]
+  slopeDeg: number[]
+  aspectDeg: number[]
+  fuelDensity: number[]
+  fuelMoisture: number[]
+  landCover: string[]
+  burnable: number[]
+  imputedMask: number[]
+}
 
-  // Two prominent ridge crests (NW & SE) + valley trough
-  for (let r = 0; r < GRID_SIZE; r++) {
-    for (let c = 0; c < GRID_SIZE; c++) {
-      const n = fbm(r, c, 101)
-      const ridge1 = Math.exp(-((r - 18) ** 2 + (c - 20) ** 2) / 520) * 440
-      const ridge2 = Math.exp(-((r - 40) ** 2 + (c - 42) ** 2) / 460) * 390
-      const valley = Math.exp(-((r - 48) ** 2 + (c - 12) ** 2) / 360) * -220
-      const elev = 1820 + n * 410 + ridge1 + ridge2 + valley
-      heights[r][c] = Math.round(elev)
-    }
-  }
+const LAND_COVER_TO_FUEL: Record<string, FuelType> = {
+  forest: 'SHOLA_FOREST',
+  grass: 'MONTANE_GRASSLAND',
+  shrub: 'SCRUB_MIXED',
+  rock: 'ROCK_BARREN',
+}
+
+/**
+ * Generates the canonical 64×64 grid grounded in the REAL processed official
+ * benchmark dataset (`core_reference/terrain.csv` -> `processedTerrain.json`).
+ * Preserves road/settlement/water tactical overlays for interactive visualization
+ * while keeping elevation, slope, aspect, fuel density, fuel moisture, rock barriers
+ * and imputation flags faithful to the official 64×64 dataset.
+ */
+export function generateDemoLandscape(): GridCell[] {
+  const pt = processedTerrain as ProcessedTerrainBundle
+  const hasReal = pt && Array.isArray(pt.elevationM) && pt.elevationM.length === TOTAL_CELLS
 
   const cells: GridCell[] = new Array(TOTAL_CELLS)
 
   for (let r = 0; r < GRID_SIZE; r++) {
     for (let c = 0; c < GRID_SIZE; c++) {
+      const idx = r * GRID_SIZE + c
       const [lat, lon] = cellToLatLon(r, c)
-      const elev = heights[r][c]
 
-      // Central difference slope & aspect
-      const dzdx = (heights[r][Math.min(GRID_SIZE - 1, c + 1)] - heights[r][Math.max(0, c - 1)]) / (2 * CELL_SIZE_M)
-      const dzdy = (heights[Math.min(GRID_SIZE - 1, r + 1)][c] - heights[Math.max(0, r - 1)][c]) / (2 * CELL_SIZE_M)
-      const slopeRad = Math.atan(Math.hypot(dzdx, dzdy))
-      const slopeDeg = Number(((slopeRad * 180) / Math.PI).toFixed(1))
-      const aspectDeg = Number((((Math.atan2(dzdy, -dzdx) * 180) / Math.PI) + 360) % 360)
+      const elev = hasReal ? Math.round(pt.elevationM[idx]) : 1900
+      const slopeDeg = hasReal ? Number(pt.slopeDeg[idx].toFixed(1)) : 8
+      const aspectDeg = hasReal ? Math.round(pt.aspectDeg[idx]) : 0
+      const realFuelDens = hasReal ? Number(pt.fuelDensity[idx].toFixed(2)) : 0.65
+      const realMoist = hasReal ? Number(pt.fuelMoisture[idx].toFixed(2)) : 0.22
+      const realCover = hasReal ? pt.landCover[idx].toLowerCase() : 'forest'
+      const isBurnable = hasReal ? pt.burnable[idx] === 1 : true
+      const isImputed = hasReal ? pt.imputedMask[idx] === 1 : false
 
-      const water = isWaterCell(r, c)
-      const settlement = !water && isSettlementCell(r, c)
-      const road = !water && isRoadCell(r, c)
+      const settlement = isSettlementCell(r, c)
+      const road = isRoadCell(r, c)
       const protectedZone = isProtectedZoneCell(r, c)
+      const water = !isBurnable && realCover !== 'rock' ? true : isWaterCell(r, c) && realCover !== 'forest'
 
-      const vegNoise = fbm(r, c, 211)
-      const moistNoise = fbm(r, c, 307)
-
-      let fuelType: FuelType
-      let vegDensity = Math.min(1, Math.max(0.08, 0.25 + vegNoise * 0.72))
-      let fuelLoad = vegDensity
-
-      if (water) {
+      let fuelType: FuelType = LAND_COVER_TO_FUEL[realCover] ?? 'SCRUB_MIXED'
+      if (!isBurnable || realCover === 'rock') {
+        fuelType = 'ROCK_BARREN'
+      } else if (water) {
         fuelType = 'WATER_BODY'
-        vegDensity = 0.0
-        fuelLoad = 0.0
       } else if (settlement) {
         fuelType = 'SETTLEMENT'
-        vegDensity = 0.18
-        fuelLoad = 0.24
-      } else if (elev > 2430 && vegNoise < 0.45) {
-        fuelType = 'ROCK_BARREN'
-        vegDensity = 0.09
-        fuelLoad = 0.08
-      } else if (protectedZone && elev > 2050) {
-        fuelType = vegNoise > 0.46 ? 'SHOLA_FOREST' : 'MONTANE_GRASSLAND'
-        fuelLoad = fuelType === 'SHOLA_FOREST' ? 0.68 : 0.82
-      } else if (r >= 22 && r <= 42 && c >= 14 && c <= 34 && vegNoise > 0.36) {
-        fuelType = vegNoise > 0.56 ? 'EUCALYPTUS_PLANTATION' : 'PINE_THICKET'
-        fuelLoad = 0.9
-      } else if (c >= 42 && vegNoise > 0.42) {
-        fuelType = 'TEA_ESTATE'
-        fuelLoad = 0.42
-      } else if (vegNoise > 0.6) {
+      } else if (realCover === 'forest' && realFuelDens >= 0.72) {
+        fuelType = 'EUCALYPTUS_PLANTATION'
+      } else if (realCover === 'forest' && elev >= 2050) {
+        fuelType = 'SHOLA_FOREST'
+      } else if (realCover === 'forest') {
         fuelType = 'PINE_THICKET'
-        fuelLoad = 0.82
-      } else if (vegNoise > 0.42) {
-        fuelType = 'MONTANE_GRASSLAND'
-        fuelLoad = 0.76
-      } else {
-        fuelType = 'SCRUB_MIXED'
-        fuelLoad = 0.72
       }
 
-      // Higher moisture near streams/reservoirs and shaded high elevation
-      const nearWater =
-        Math.hypot(r - 49, c - 10) < 9 ||
-        Math.hypot(r - 10, c - 22) < 8 ||
-        Math.abs(c - (34 + Math.sin(r * 0.16) * 6.5)) < 4
-
-      let moisture = 0.18 + moistNoise * 0.36 + (nearWater ? 0.26 : 0) + (elev > 2280 ? 0.08 : 0)
-      if (fuelType === 'EUCALYPTUS_PLANTATION' || fuelType === 'SCRUB_MIXED') moisture -= 0.1
-      if (water) moisture = 1.0
-      moisture = Number(Math.max(0.08, Math.min(1.0, moisture)).toFixed(2))
-
-      // Wind exposure peaks on ridge crests & open slopes
       const windExposure = Number(
-        Math.max(0.15, Math.min(1.0, (elev - 1750) / 800 * 0.62 + (slopeDeg / 45) * 0.3 + smoothNoise(r, c, 10, 88) * 0.2)).toFixed(2)
+        Math.max(0.15, Math.min(1.0, ((elev - 1480) / 860) * 0.62 + (slopeDeg / 45) * 0.38)).toFixed(2)
       )
-
-      const tempC = Number((29.5 - (elev - 1750) * 0.0062 + (1 - moisture) * 2.4).toFixed(1))
-      const humidityPct = Math.round(Math.max(18, Math.min(92, 24 + moisture * 60)))
+      const tempC = Number((29.5 - (elev - 1480) * 0.0062 + (1 - realMoist) * 2.2).toFixed(1))
+      const humidityPct = Math.round(Math.max(18, Math.min(92, 22 + realMoist * 68)))
 
       const baseFlam = FUEL_META[fuelType].baseFlammability
-      const ignitionRisk = water
-        ? 0
-        : Number(
-            Math.max(
-              0.02,
-              Math.min(
-                0.99,
-                baseFlam * 0.42 +
-                  (1 - moisture) * 0.3 +
-                  windExposure * 0.18 +
-                  Math.min(1, slopeDeg / 35) * 0.1
-              )
-            ).toFixed(2)
-          )
+      const ignitionRisk =
+        !isBurnable || water
+          ? 0
+          : Number(
+              Math.max(
+                0.02,
+                Math.min(
+                  0.99,
+                  realFuelDens * 0.42 +
+                    baseFlam * 0.16 +
+                    (1 - realMoist) * 0.28 +
+                    windExposure * 0.09 +
+                    Math.min(1, slopeDeg / 35) * 0.05
+                )
+              ).toFixed(2)
+            )
 
-      cells[r * GRID_SIZE + c] = {
+      cells[idx] = {
         row: r,
         col: c,
         lat,
         lon,
         elevationM: elev,
         slopeDeg,
-        aspectDeg: Math.round(aspectDeg),
-        vegetationDensity: Number(vegDensity.toFixed(2)),
+        aspectDeg,
+        vegetationDensity: realFuelDens,
         fuelType,
-        fuelLoad: Number(fuelLoad.toFixed(2)),
-        moisture,
+        fuelLoad: realFuelDens,
+        moisture: realMoist,
         windExposure,
         tempC,
         humidityPct,
@@ -296,8 +246,12 @@ export function generateDemoLandscape(): GridCell[] {
         isWater: water,
         isSettlement: settlement,
         isProtectedZone: protectedZone,
-        dataSource: 'SIMULATED',
-        freshnessLabel: 'Synthetic demo landscape · Local',
+        dataSource: hasReal ? (isImputed ? 'CACHED' : 'CACHED') : 'SIMULATED',
+        freshnessLabel: hasReal
+          ? isImputed
+            ? 'Official terrain.csv (land-cover median imputed)'
+            : 'Official core_reference/terrain.csv (64×64 cleaned)'
+          : 'Synthetic demo landscape · Local',
       }
     }
   }

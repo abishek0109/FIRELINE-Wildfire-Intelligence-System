@@ -1,0 +1,245 @@
+{
+  "hours": [
+    {
+      "hour": 0,
+      "stationCount": 64,
+      "windSpeedMsMean": 6.5,
+      "windSpeedMsStd": 0.894,
+      "windFromDegMean": 70.5,
+      "windToDegMean": 250.5,
+      "tempCMean": 22.02,
+      "humidityPctMean": 45.41
+    },
+    {
+      "hour": 1,
+      "stationCount": 64,
+      "windSpeedMsMean": 6.906,
+      "windSpeedMsStd": 0.841,
+      "windFromDegMean": 71.8,
+      "windToDegMean": 251.8,
+      "tempCMean": 23.21,
+      "humidityPctMean": 45.99
+    },
+    {
+      "hour": 2,
+      "stationCount": 64,
+      "windSpeedMsMean": 7.51,
+      "windSpeedMsStd": 0.905,
+      "windFromDegMean": 77.5,
+      "windToDegMean": 257.5,
+      "tempCMean": 24.09,
+      "humidityPctMean": 45.74
+    },
+    {
+      "hour": 3,
+      "stationCount": 64,
+      "windSpeedMsMean": 7.947,
+      "windSpeedMsStd": 0.838,
+      "windFromDegMean": 76.3,
+      "windToDegMean": 256.3,
+      "tempCMean": 24.86,
+      "humidityPctMean": 46.54
+    },
+    {
+      "hour": 4,
+      "stationCount": 64,
+      "windSpeedMsMean": 8.183,
+      "windSpeedMsStd": 0.893,
+      "windFromDegMean": 78.8,
+      "windToDegMean": 258.8,
+      "tempCMean": 25.62,
+      "humidityPctMean": 45.37
+    },
+    {
+      "hour": 5,
+      "stationCount": 64,
+      "windSpeedMsMean": 8.358,
+      "windSpeedMsStd": 0.839,
+      "windFromDegMean": 81.4,
+      "windToDegMean": 261.4,
+      "tempCMean": 26.42,
+      "humidityPctMean": 44.34
+    },
+    {
+      "hour": 6,
+      "stationCount": 64,
+      "windSpeedMsMean": 8.487,
+      "windSpeedMsStd": 0.792,
+      "windFromDegMean": 79.5,
+      "windToDegMean": 259.5,
+      "tempCMean": 26.6,
+      "humidityPctMean": 43.7
+    },
+    {
+      "hour": 7,
+      "stationCount": 64,
+      "windSpeedMsMean": 8.357,
+      "windSpeedMsStd": 0.847,
+      "windFromDegMean": 83.9,
+      "windToDegMean": 263.9,
+      "tempCMean": 27.11,
+      "humidityPctMean": 44.64
+    },
+    {
+      "hour": 8,
+      "stationCount": 64,
+      "windSpeedMsMean": 8.438,
+      "windSpeedMsStd": 0.859,
+      "windFromDegMean": 88.4,
+      "windToDegMean": 268.4,
+      "tempCMean": 26.93,
+      "humidityPctMean": 45.66
+    },
+    {
+      "hour": 9,
+      "stationCount": 64,
+      "windSpeedMsMean": 8.059,
+      "windSpeedMsStd": 0.777,
+      "windFromDegMean": 90.2,
+      "windToDegMean": 270.2,
+      "tempCMean": 26.92,
+      "humidityPctMean": 44.46
+    },
+    {
+      "hour": 10,
+      "stationCount": 64,
+      "windSpeedMsMean": 7.677,
+      "windSpeedMsStd": 0.965,
+      "windFromDegMean": 88.6,
+      "windToDegMean": 268.6,
+      "tempCMean": 26.5,
+      "humidityPctMean": 45.12
+    },
+    {
+      "hour": 11,
+      "stationCount": 64,
+      "windSpeedMsMean": 7.181,
+      "windSpeedMsStd": 0.843,
+      "windFromDegMean": 95.2,
+      "windToDegMean": 275.2,
+      "tempCMean": 26.22,
+      "humidityPctMean": 45.93
+    },
+    {
+      "hour": 12,
+      "stationCount": 64,
+      "windSpeedMsMean": 6.746,
+      "windSpeedMsStd": 0.919,
+      "windFromDegMean": 94.5,
+      "windToDegMean": 274.5,
+      "tempCMean": 25.64,
+      "humidityPctMean": 47.26
+    },
+    {
+      "hour": 13,
+      "stationCount": 64,
+      "windSpeedMsMean": 6.419,
+      "windSpeedMsStd": 0.825,
+      "windFromDegMean": 95.3,
+      "windToDegMean": 275.3,
+      "tempCMean": 24.68,
+      "humidityPctMean": 44.54
+    },
+    {
+      "hour": 14,
+      "stationCount": 64,
+      "windSpeedMsMean": 5.772,
+      "windSpeedMsStd": 0.762,
+      "windFromDegMean": 96.2,
+      "windToDegMean": 276.2,
+      "tempCMean": 23.45,
+      "humidityPctMean": 45.94
+    },
+    {
+      "hour": 15,
+      "stationCount": 64,
+      "windSpeedMsMean": 5.483,
+      "windSpeedMsStd": 0.844,
+      "windFromDegMean": 97.0,
+      "windToDegMean": 277.0,
+      "tempCMean": 22.67,
+      "humidityPctMean": 45.98
+    },
+    {
+      "hour": 16,
+      "stationCount": 64,
+      "windSpeedMsMean": 5.172,
+      "windSpeedMsStd": 0.793,
+      "windFromDegMean": 102.6,
+      "windToDegMean": 282.6,
+      "tempCMean": 21.65,
+      "humidityPctMean": 44.77
+    },
+    {
+      "hour": 17,
+      "stationCount": 64,
+      "windSpeedMsMean": 4.726,
+      "windSpeedMsStd": 0.963,
+      "windFromDegMean": 105.2,
+      "windToDegMean": 285.2,
+      "tempCMean": 20.69,
+      "humidityPctMean": 44.53
+    },
+    {
+      "hour": 18,
+      "stationCount": 64,
+      "windSpeedMsMean": 4.648,
+      "windSpeedMsStd": 0.843,
+      "windFromDegMean": 105.9,
+      "windToDegMean": 285.9,
+      "tempCMean": 19.79,
+      "humidityPctMean": 44.08
+    },
+    {
+      "hour": 19,
+      "stationCount": 64,
+      "windSpeedMsMean": 4.592,
+      "windSpeedMsStd": 0.852,
+      "windFromDegMean": 109.1,
+      "windToDegMean": 289.1,
+      "tempCMean": 18.81,
+      "humidityPctMean": 44.88
+    },
+    {
+      "hour": 20,
+      "stationCount": 64,
+      "windSpeedMsMean": 4.484,
+      "windSpeedMsStd": 0.803,
+      "windFromDegMean": 108.9,
+      "windToDegMean": 288.9,
+      "tempCMean": 18.14,
+      "humidityPctMean": 44.23
+    },
+    {
+      "hour": 21,
+      "stationCount": 64,
+      "windSpeedMsMean": 4.719,
+      "windSpeedMsStd": 0.773,
+      "windFromDegMean": 110.3,
+      "windToDegMean": 290.3,
+      "tempCMean": 17.56,
+      "humidityPctMean": 46.15
+    },
+    {
+      "hour": 22,
+      "stationCount": 64,
+      "windSpeedMsMean": 5.017,
+      "windSpeedMsStd": 0.888,
+      "windFromDegMean": 113.5,
+      "windToDegMean": 293.5,
+      "tempCMean": 17.11,
+      "humidityPctMean": 44.56
+    },
+    {
+      "hour": 23,
+      "stationCount": 64,
+      "windSpeedMsMean": 5.341,
+      "windSpeedMsStd": 0.825,
+      "windFromDegMean": 117.1,
+      "windToDegMean": 297.1,
+      "tempCMean": 17.06,
+      "humidityPctMean": 46.3
+    }
+  ],
+  "source": "weather.csv"
+}

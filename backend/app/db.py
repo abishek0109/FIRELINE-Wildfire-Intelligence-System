@@ -89,6 +89,18 @@ def init_db() -> None:
         )
         """
     )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS sync_jobs (
+            client_uuid TEXT PRIMARY KEY,
+            entity_type TEXT NOT NULL,
+            payload_json TEXT NOT NULL,
+            device_recorded_at TEXT NOT NULL,
+            server_received_at TEXT NOT NULL,
+            status TEXT NOT NULL
+        )
+        """
+    )
 
     # Seed default demonstration incidents if empty
     cur.execute("SELECT COUNT(*) as cnt FROM incidents")
@@ -310,3 +322,59 @@ def upsert_alert_ack(alert_id: str, incident_id: str, user_name: str, ack_time: 
     )
     conn.commit()
     conn.close()
+
+
+def ingest_idempotent_sync_item(
+    client_uuid: str,
+    entity_type: str,
+    payload: dict[str, Any],
+    device_recorded_at: str,
+) -> dict[str, Any]:
+    """Store an offline field/control-room sync record idempotently by client UUID."""
+    conn = get_conn()
+    existing = conn.execute("SELECT * FROM sync_jobs WHERE client_uuid = ?", (client_uuid,)).fetchone()
+    if existing:
+        conn.close()
+        return {
+            "clientUuid": existing["client_uuid"],
+            "entityType": existing["entity_type"],
+            "status": "ALREADY_ACKNOWLEDGED",
+            "duplicate": True,
+            "deviceRecordedAt": existing["device_recorded_at"],
+            "serverReceivedAt": existing["server_received_at"],
+        }
+    now = utc_now()
+    conn.execute(
+        """
+        INSERT INTO sync_jobs (client_uuid, entity_type, payload_json, device_recorded_at, server_received_at, status)
+        VALUES (?, ?, ?, ?, ?, 'SERVER_ACK')
+        """,
+        (client_uuid, entity_type, json.dumps(payload), device_recorded_at, now),
+    )
+    conn.commit()
+    conn.close()
+    return {
+        "clientUuid": client_uuid,
+        "entityType": entity_type,
+        "status": "SERVER_ACK",
+        "duplicate": False,
+        "deviceRecordedAt": device_recorded_at,
+        "serverReceivedAt": now,
+    }
+
+
+def list_sync_jobs(limit: int = 50) -> list[dict[str, Any]]:
+    conn = get_conn()
+    rows = conn.execute("SELECT * FROM sync_jobs ORDER BY server_received_at DESC LIMIT ?", (limit,)).fetchall()
+    conn.close()
+    return [
+        {
+            "clientUuid": r["client_uuid"],
+            "entityType": r["entity_type"],
+            "payload": json.loads(r["payload_json"]),
+            "deviceRecordedAt": r["device_recorded_at"],
+            "serverReceivedAt": r["server_received_at"],
+            "status": r["status"],
+        }
+        for r in rows
+    ]

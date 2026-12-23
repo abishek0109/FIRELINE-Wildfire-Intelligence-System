@@ -1,0 +1,22 @@
+{
+  "datasetKey": "fireline_decision_support",
+  "filename": "fireline_decision_support.jsonl",
+  "path": "data\\adaption\\fireline_decision_support.jsonl",
+  "format": "JSONL",
+  "datasetKind": "text_instruction",
+  "recordCount": 12,
+  "columns": [
+    "id",
+    "source_ref",
+    "task_type",
+    "context",
+    "prompt",
+    "completion"
+  ],
+  "promptColumn": "prompt",
+  "completionColumn": "completion",
+  "contextColumn": "context",
+  "groundedInVerifiedArtifacts": true,
+  "containsRawNumericTimeSeries": false,
+  "createdAt": "2026-12-23T09:14:56.779162+00:00"
+}

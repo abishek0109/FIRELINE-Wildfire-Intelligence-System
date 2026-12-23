@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import {
   Bar,
   BarChart,
@@ -11,9 +11,10 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
-import { Clock, Droplets, Flame, GitCompareArrows, ShieldCheck, Truck } from 'lucide-react'
+import { Clock, Cpu, Droplets, Flame, GitCompareArrows, ShieldCheck, Truck } from 'lucide-react'
 import { useFireline } from '../store/FirelineContext'
 import { DEMO_SCENARIOS } from '../engine/scenarios'
+import { fetchBackendComparison } from '../services/api'
 import {
   ActionButton,
   DataHonestyBanner,
@@ -24,13 +25,52 @@ import {
 } from '../components/ui/Primitives'
 
 export function ScenarioAnalysis() {
-  const { comparisonScenarioId, comparisonResult, runComparisonForScenario } = useFireline()
+  const { comparisonScenarioId, comparisonResult, runComparisonForScenario, settings, isOffline } = useFireline()
+  const [backendComp, setBackendComp] = useState<any>(null)
+  const [loadingBackend, setLoadingBackend] = useState(false)
 
-  const b = comparisonResult.baseline
-  const o = comparisonResult.optimised
-  const d = comparisonResult.deltas
+  const runLiveBackend = async (scenId: string) => {
+    const scen = DEMO_SCENARIOS.find((s) => s.id === scenId) ?? DEMO_SCENARIOS[0]
+    setLoadingBackend(true)
+    const res = await fetchBackendComparison(settings.apiBaseUrl, {
+      ignitionRow: scen.ignitionRow,
+      ignitionCol: scen.ignitionCol,
+      steps: 12,
+      windSpeedKmh: scen.config.windSpeedKmh,
+      windDirDeg: scen.config.windDirDeg,
+      moisturePct: scen.config.moisturePct,
+      tempC: scen.config.tempC,
+      humidityPct: scen.config.humidityPct,
+      seed: 42,
+      useMlModel: true,
+    })
+    setBackendComp(res)
+    setLoadingBackend(false)
+  }
 
-  const timelineData = b.timeline.map((snap, idx) => ({
+  useEffect(() => {
+    if (!isOffline) {
+      runLiveBackend(comparisonScenarioId)
+    } else {
+      setBackendComp(null)
+    }
+  }, [isOffline, comparisonScenarioId])
+
+  const handleRerun = (id: string) => {
+    runComparisonForScenario(id)
+    if (!isOffline) runLiveBackend(id)
+  }
+
+  const usingBackend = !isOffline && Boolean(backendComp)
+  const b = usingBackend ? backendComp.baseline : comparisonResult.baseline
+  const o = usingBackend ? backendComp.optimised : comparisonResult.optimised
+  const d = usingBackend ? backendComp.deltas : comparisonResult.deltas
+  const init = usingBackend ? backendComp.initialConditions : comparisonResult.initialConditions
+
+  const bUnits = usingBackend ? b.unitsDeployed : b.resourcesUsed
+  const oUnits = usingBackend ? o.unitsDeployed : o.resourcesUsed
+
+  const timelineData = b.timeline.map((snap: any, idx: number) => ({
     time: `T+${snap.elapsedMin}m`,
     baselineHa: snap.burnedAreaHa,
     optimisedHa: o.timeline[idx]?.burnedAreaHa ?? snap.burnedAreaHa,
@@ -40,7 +80,9 @@ export function ScenarioAnalysis() {
     { metric: 'Burned (ha)', Baseline: b.burnedAreaHa, Optimised: o.burnedAreaHa },
     { metric: 'Water (kL)', Baseline: b.waterUsedKL, Optimised: o.waterUsedKL },
     { metric: 'Travel (km)', Baseline: b.travelDistanceKm, Optimised: o.travelDistanceKm },
-    { metric: 'Protection (%)', Baseline: b.protectionEffectivenessPct, Optimised: o.protectionEffectivenessPct },
+    ...(usingBackend
+      ? [{ metric: 'Perimeter (km)', Baseline: b.perimeterKm, Optimised: o.perimeterKm }]
+      : [{ metric: 'Protection (%)', Baseline: b.protectionEffectivenessPct, Optimised: o.protectionEffectivenessPct }]),
   ]
 
   return (
@@ -48,13 +90,17 @@ export function ScenarioAnalysis() {
       <PageHeader
         eyebrow="OPERATIONS / SCENARIO COMPARISON"
         title="Scenario Analysis"
-        subtitle="Controlled deterministic comparison using identical initial ignition, wind, terrain and moisture conditions."
-        badge={<DataStatusBadge status="SIMULATED" />}
+        subtitle={
+          usingBackend
+            ? 'Live backend comparison: real 64×64 terrain + ML spread model + Hungarian/Dijkstra dispatch (resources.csv).'
+            : 'Controlled deterministic comparison using identical initial conditions & official resources.csv coordinates.'
+        }
+        badge={<DataStatusBadge status={usingBackend ? 'CACHED' : 'SIMULATED'} />}
         actions={
           <div className="flex items-center gap-2">
             <select
               value={comparisonScenarioId}
-              onChange={(e) => runComparisonForScenario(e.target.value)}
+              onChange={(e) => handleRerun(e.target.value)}
               className="rounded-lg border border-[#D4DCD7] bg-white px-3 py-1.5 text-xs font-medium text-[#14231D] outline-none focus:border-[#1F6B4E]"
             >
               {DEMO_SCENARIOS.map((s) => (
@@ -63,8 +109,9 @@ export function ScenarioAnalysis() {
                 </option>
               ))}
             </select>
-            <ActionButton variant="primary" onClick={() => runComparisonForScenario(comparisonScenarioId)}>
-              <GitCompareArrows className="h-3.5 w-3.5" /> Re-run Comparison
+            <ActionButton variant="primary" onClick={() => handleRerun(comparisonScenarioId)} disabled={loadingBackend}>
+              <GitCompareArrows className={`h-3.5 w-3.5 ${loadingBackend ? 'animate-spin' : ''}`} />
+              {loadingBackend ? 'Computing...' : 'Re-run Comparison'}
             </ActionButton>
           </div>
         }
@@ -72,16 +119,22 @@ export function ScenarioAnalysis() {
 
       <DataHonestyBanner
         compact
-        text="CALCULATED DEMONSTRATION DELTAS — Every percentage improvement below is computed directly by running Scenario A (no suppression) and Scenario B (suppression ring = 0.72) from identical initial conditions on the 64×64 grid."
+        text={
+          usingBackend
+            ? 'BACKEND ML + HUNGARIAN/DIJKSTRA ACTIVE — Scenario A (0 units) and Scenario B (real resources.csv U1–U6 dispatch) ran on identical initial conditions with logistic_regression_calibrated. Zero hardcoded metrics.'
+            : 'OFFLINE BROWSER ENGINE — Zero hardcoded travel distances or deltas. Turn off Force Offline Mode in System Settings to switch to the backend ML + Hungarian/Dijkstra solver.'
+        }
       />
 
       <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 rounded-xl border border-[#E4E9E5] bg-white px-4 py-2.5 text-[11px] font-mono text-[#4B5E56] shadow-card">
-        <span className="text-[#6B7972] uppercase font-sans font-semibold text-[10px]">Identical Initial State:</span>
-        <span>Wind: <strong className="text-[#12201B]">{comparisonResult.initialConditions.windSpeedKmh} km/h @ {comparisonResult.initialConditions.windDirDeg}°</strong></span>
-        <span>Moisture: <strong className="text-[#12201B]">{comparisonResult.initialConditions.moisturePct}%</strong></span>
-        <span>Temp: <strong className="text-[#12201B]">{comparisonResult.initialConditions.tempC}°C</strong></span>
-        <span>RH: <strong className="text-[#12201B]">{comparisonResult.initialConditions.humidityPct}%</strong></span>
-        <span>Steps: <strong className="text-[#12201B]">{comparisonResult.stepsSimulated} (120 min)</strong></span>
+        <span className="inline-flex items-center gap-1.5 text-[#1F6B4E] uppercase font-sans font-bold text-[10px]">
+          <Cpu className="h-3.5 w-3.5" /> {usingBackend ? 'BACKEND ML + HUNGARIAN' : 'OFFLINE BROWSER'}:
+        </span>
+        <span>Wind: <strong className="text-[#12201B]">{init.windSpeedKmh} km/h @ {init.windDirDeg}°</strong></span>
+        <span>Moisture: <strong className="text-[#12201B]">{init.moisturePct}%</strong></span>
+        <span>Temp: <strong className="text-[#12201B]">{init.tempC}°C</strong></span>
+        <span>RH: <strong className="text-[#12201B]">{init.humidityPct}%</strong></span>
+        <span>Duration: <strong className="text-[#12201B]">120 min (12 steps)</strong></span>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -108,7 +161,7 @@ export function ScenarioAnalysis() {
         />
         <MetricCard
           label="Resources"
-          value={`${b.resourcesUsed} vs ${o.resourcesUsed}`}
+          value={`${bUnits} vs ${oUnits}`}
           sublabel="Base vs Optimised"
           icon={<Truck className="h-5 w-5" />}
         />
@@ -119,11 +172,11 @@ export function ScenarioAnalysis() {
           icon={<Truck className="h-5 w-5" />}
         />
         <MetricCard
-          label="Protection"
-          value={`${d.protectionGainPts >= 0 ? '+' : ''}${d.protectionGainPts} pts`}
-          sublabel={`${o.protectedAssetsCount}/${o.totalAssetsCount} safe`}
+          label={usingBackend ? 'Perimeter saved' : 'Protection'}
+          value={usingBackend ? `${d.perimeterDeltaKm} km` : `${d.protectionGainPts >= 0 ? '+' : ''}${d.protectionGainPts} pts`}
+          sublabel={usingBackend ? `${b.perimeterKm} → ${o.perimeterKm} km` : `${o.protectedAssetsCount}/${o.totalAssetsCount} safe`}
           icon={<ShieldCheck className="h-5 w-5" />}
-          accent={d.protectionGainPts > 0 ? 'emerald' : 'default'}
+          accent="emerald"
         />
       </div>
 
@@ -161,7 +214,7 @@ export function ScenarioAnalysis() {
         </Panel>
       </div>
 
-      <Panel title="Calculated Outcome Matrix" subtitle={`Scenario: ${comparisonResult.scenarioName}`}>
+      <Panel title="Calculated Outcome Matrix" subtitle={usingBackend ? 'Computed by backend Hungarian + Dijkstra + ML simulator' : `Scenario: ${comparisonResult.scenarioName}`}>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">
             <thead>
@@ -195,19 +248,13 @@ export function ScenarioAnalysis() {
                 <td className="py-3 pr-4 font-sans font-semibold text-[#14231D]">Total Travel Distance</td>
                 <td className="py-3 px-3 text-[#35463F]">{b.travelDistanceKm} km</td>
                 <td className="py-3 px-3 text-[#35463F]">{o.travelDistanceKm} km</td>
-                <td className="py-3 pl-3 text-[#5F6E67]">+{(o.travelDistanceKm - b.travelDistanceKm).toFixed(1)} km</td>
+                <td className="py-3 pl-3 text-[#5F6E67]">+{(o.travelDistanceKm - b.travelDistanceKm).toFixed(2)} km</td>
               </tr>
               <tr className="hover:bg-[#F8FAF8]">
                 <td className="py-3 pr-4 font-sans font-semibold text-[#14231D]">Resources Committed</td>
-                <td className="py-3 px-3 text-[#35463F]">{b.resourcesUsed} units</td>
-                <td className="py-3 px-3 text-[#35463F]">{o.resourcesUsed} units</td>
-                <td className="py-3 pl-3 text-[#5F6E67]">+{o.resourcesUsed - b.resourcesUsed} units</td>
-              </tr>
-              <tr className="hover:bg-[#F8FAF8]">
-                <td className="py-3 pr-4 font-sans font-semibold text-[#14231D]">Asset Protection Effectiveness</td>
-                <td className="py-3 px-3 text-[#35463F]">{b.protectionEffectivenessPct}% ({b.protectedAssetsCount}/{b.totalAssetsCount})</td>
-                <td className="py-3 px-3 text-[#166534] font-semibold">{o.protectionEffectivenessPct}% ({o.protectedAssetsCount}/{o.totalAssetsCount})</td>
-                <td className="py-3 pl-3 text-[#166534] font-bold">{d.protectionGainPts >= 0 ? '+' : ''}{d.protectionGainPts} pts</td>
+                <td className="py-3 px-3 text-[#35463F]">{bUnits} units</td>
+                <td className="py-3 px-3 text-[#35463F]">{oUnits} units</td>
+                <td className="py-3 pl-3 text-[#5F6E67]">+{oUnits - bUnits} units</td>
               </tr>
             </tbody>
           </table>

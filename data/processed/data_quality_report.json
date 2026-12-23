@@ -1,0 +1,129 @@
+{
+  "generatedAt": "2026-12-23T08:37:20.945725+00:00",
+  "pipelineVersion": "2.0.0",
+  "gridSpec": {
+    "size": 64,
+    "cellSizeM": 100,
+    "intervalMin": 10
+  },
+  "rawDirectoryImmutable": true,
+  "datasets": {
+    "terrain": {
+      "file": "PS1_THE_BLACKOUT_Wind_Shift_Datasets\\core_reference\\terrain.csv",
+      "sha256": "8429997840ac8ef97a2fe3c2a8e53d4553e62d5b45076f6bb939e1f9296e73ca",
+      "rawRows": 4186,
+      "cleanRows": 4096,
+      "expectedCells": 4096,
+      "complete64x64Grid": true,
+      "exactDuplicatesRemoved": 90,
+      "cellIdDuplicatesRemoved": 0,
+      "elevationFtConvertedToM": 180,
+      "fuelDensitySentinelsMasked": 70,
+      "fuelDensityInvalidMasked": 70,
+      "fuelMoistureMissingRaw": 130,
+      "imputationMethod": "land_cover median (fallback: global median)",
+      "imputedCellsTotal": 195,
+      "burnableCells": 3890,
+      "outputCsv": "data\\processed\\terrain_64x64.csv",
+      "outputJson": "data\\processed\\terrain_64x64.json"
+    },
+    "weather": {
+      "file": "PS1_THE_BLACKOUT_Wind_Shift_Datasets\\core_reference\\weather.csv",
+      "sha256": "0754c27a5d2428b8646ae12b848071268e60338eb886f53a8ae46dabf18233ab",
+      "rawRows": 1571,
+      "cleanRows": 1536,
+      "exactDuplicatesRemoved": 35,
+      "kmhConvertedToMs": 794,
+      "windSpeedMissingOrInvalidImputed": 75,
+      "imputationMethod": "hourly median (fallback: global median)",
+      "uniqueStations": 64,
+      "hourRange": [
+        0,
+        23
+      ],
+      "outputCsv": "data\\processed\\weather_clean.csv",
+      "outputJson": "data\\processed\\weather_hourly_summary.json"
+    },
+    "historical_transitions": {
+      "file": "PS1_THE_BLACKOUT_Wind_Shift_Datasets\\core_reference\\historical_transitions.csv",
+      "sha256": "6d9e1701bd7a789b891dc5e61c5715a72f71d27877876ae40f7bffce459e3744",
+      "rawRows": 12120,
+      "cleanRows": 12000,
+      "exactDuplicatesRemoved": 120,
+      "uniqueScenarios": 120,
+      "moistureMissingRaw": 300,
+      "positiveClassCount": 2360,
+      "negativeClassCount": 9640,
+      "positiveClassRate": 0.1967,
+      "distanceValuesM": [
+        100.0,
+        141.42
+      ],
+      "outputCsv": "data\\processed\\historical_transitions_clean.csv"
+    },
+    "resources": {
+      "file": "PS1_THE_BLACKOUT_Wind_Shift_Datasets\\core_reference\\resources.csv",
+      "sha256": "97c6b4686413ea65eed007c21b7bf5c688ba43d4c2e9709f4e134b7fab1e3d7b",
+      "rawRows": 6,
+      "cleanRows": 6,
+      "exactDuplicatesRemoved": 0,
+      "outputJson": "data\\processed\\resources_clean.json"
+    },
+    "thermal_packets": {
+      "file": "PS1_THE_BLACKOUT_Wind_Shift_Datasets\\thermal_packets.csv",
+      "sha256": "1ab771d23b1eb62fd5d2da2c8622960797a455d2cf562829a221edbd40bf8071",
+      "rawRows": 60533,
+      "afterDedupRows": 59179,
+      "validRows": 54167,
+      "quarantinedRows": 5012,
+      "exactDuplicatesRemoved": 1354,
+      "packetIdDuplicatesRemoved": 0,
+      "pctConvertedToFraction": 27162,
+      "rejectionBreakdown": {
+        "VALID": 54167,
+        "SENTINEL_NEG999": 2049,
+        "MISSING": 1923,
+        "OUT_OF_RANGE_GT_1": 684,
+        "NEGATIVE_VALUE": 356
+      },
+      "latencyStepsMax": 12,
+      "latencyStepsMean": 2.59,
+      "scenarios": {
+        "BLIND02": 19739,
+        "CAL01": 19732,
+        "BLIND01": 19708
+      },
+      "sources": {
+        "GROUND_A": 18492,
+        "SAT_A": 13642,
+        "DRONE_A": 13635,
+        "DRONE_B": 13410
+      },
+      "outputCsv": "data\\processed\\thermal_packets_clean.csv"
+    },
+    "weather_packets": {
+      "file": "PS1_THE_BLACKOUT_Wind_Shift_Datasets\\weather_packets.csv",
+      "sha256": "038e5ea616394e53b2ee4a2889aa9b0b0474c5372277e16fe5e4cb5815347464",
+      "rawRows": 4087,
+      "afterDedupRows": 3916,
+      "exactDuplicatesRemoved": 171,
+      "packetIdDuplicatesRemoved": 0,
+      "kmhConvertedToMs": 1972,
+      "invalidCounts": {
+        "wind_speed_ms": 351,
+        "wind_from_deg": 343,
+        "temp_c": 248,
+        "humidity_pct": 315
+      },
+      "latencyStepsMax": 12,
+      "latencyStepsMean": 2.2,
+      "outputCsv": "data\\processed\\weather_packets_clean.csv"
+    }
+  },
+  "summary": {
+    "totalDatasetsProcessed": 6,
+    "totalExactDuplicatesRemoved": 1770,
+    "complete64x64Alignment": true,
+    "overallStatus": "VALIDATED_WITH_IMPUTATIONS"
+  }
+}

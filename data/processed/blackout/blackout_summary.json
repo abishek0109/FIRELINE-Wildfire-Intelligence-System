@@ -1,0 +1,674 @@
+{
+  "generatedAt": "2026-12-23T08:42:34.430700+00:00",
+  "method": "Hybrid Physics-ML Forward Prior + Bayesian Causal Thermal Assimilation",
+  "causalGuarantee": "Strictly filtered available_step <= cutoff_step & is_valid == 1 for every checkpoint.",
+  "allCausalChecksPassed": true,
+  "checkpointsProcessed": 15,
+  "cal01AggregateMetrics": {
+    "burning_now": {
+      "meanBrier": 0.0691,
+      "meanF1": 0.0984,
+      "meanIoU": 0.0522,
+      "meanRocAuc": 0.8448,
+      "meanPrAuc": 0.1959
+    },
+    "affected_now": {
+      "meanBrier": 0.09756,
+      "meanF1": 0.7885,
+      "meanIoU": 0.6579,
+      "meanRocAuc": 0.9277,
+      "meanPrAuc": 0.8223
+    },
+    "new_affected_3": {
+      "meanBrier": 0.0519,
+      "meanF1": 0.0971,
+      "meanIoU": 0.0513,
+      "meanRocAuc": 0.7487,
+      "meanPrAuc": 0.0954
+    },
+    "new_affected_6": {
+      "meanBrier": 0.09962,
+      "meanF1": 0.2284,
+      "meanIoU": 0.1311,
+      "meanRocAuc": 0.7676,
+      "meanPrAuc": 0.1939
+    }
+  },
+  "checkpoints": [
+    {
+      "scenarioId": "CAL01",
+      "cutoffStep": 18,
+      "cutoffMinute": 180,
+      "weather": {
+        "windSpeedMs": 7.181,
+        "windToDeg": 251.8,
+        "tempC": 23.97,
+        "humidityPct": 46.68,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 357,
+        "windShiftDetected": false
+      },
+      "reconstruction": {
+        "validPacketsUsed": 4550,
+        "recentPacketsUsed": 831,
+        "observedUniqueCells": 2126,
+        "blackoutUnobservedCells": 1970,
+        "coveragePct": 51.9,
+        "conflictsDetected": 200,
+        "maxAvailableStepSeen": 18,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 99,
+      "predictedAffectedCells": 308,
+      "predictedNew3Cells": 191,
+      "predictedNew6Cells": 358,
+      "calibrationMetrics": {
+        "burning_now": {
+          "positiveTrue": 94,
+          "positivePred": 99,
+          "brierScore": 0.01956,
+          "f1": 0.1554,
+          "iou": 0.0843,
+          "threshold": 0.35,
+          "rocAuc": 0.9647,
+          "prAuc": 0.2352
+        },
+        "affected_now": {
+          "positiveTrue": 170,
+          "positivePred": 308,
+          "brierScore": 0.02254,
+          "f1": 0.6946,
+          "iou": 0.5321,
+          "threshold": 0.35,
+          "rocAuc": 0.9902,
+          "prAuc": 0.7767
+        },
+        "new_affected_3": {
+          "positiveTrue": 73,
+          "positivePred": 191,
+          "brierScore": 0.02296,
+          "f1": 0.1439,
+          "iou": 0.0776,
+          "threshold": 0.25,
+          "rocAuc": 0.9127,
+          "prAuc": 0.111
+        },
+        "new_affected_6": {
+          "positiveTrue": 172,
+          "positivePred": 358,
+          "brierScore": 0.04632,
+          "f1": 0.3736,
+          "iou": 0.2297,
+          "threshold": 0.25,
+          "rocAuc": 0.9214,
+          "prAuc": 0.254
+        }
+      }
+    },
+    {
+      "scenarioId": "CAL01",
+      "cutoffStep": 30,
+      "cutoffMinute": 300,
+      "weather": {
+        "windSpeedMs": 9.629,
+        "windToDeg": 342.5,
+        "tempC": 26.23,
+        "humidityPct": 43.59,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 530,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 7184,
+        "recentPacketsUsed": 590,
+        "observedUniqueCells": 2558,
+        "blackoutUnobservedCells": 1538,
+        "coveragePct": 62.45,
+        "conflictsDetected": 447,
+        "maxAvailableStepSeen": 30,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 199,
+      "predictedAffectedCells": 979,
+      "predictedNew3Cells": 258,
+      "predictedNew6Cells": 555,
+      "calibrationMetrics": {
+        "burning_now": {
+          "positiveTrue": 209,
+          "positivePred": 199,
+          "brierScore": 0.05151,
+          "f1": 0.1029,
+          "iou": 0.0543,
+          "threshold": 0.35,
+          "rocAuc": 0.8847,
+          "prAuc": 0.1712
+        },
+        "affected_now": {
+          "positiveTrue": 569,
+          "positivePred": 979,
+          "brierScore": 0.07021,
+          "f1": 0.7326,
+          "iou": 0.578,
+          "threshold": 0.35,
+          "rocAuc": 0.9708,
+          "prAuc": 0.782
+        },
+        "new_affected_3": {
+          "positiveTrue": 127,
+          "positivePred": 258,
+          "brierScore": 0.04249,
+          "f1": 0.0779,
+          "iou": 0.0405,
+          "threshold": 0.25,
+          "rocAuc": 0.7657,
+          "prAuc": 0.0689
+        },
+        "new_affected_6": {
+          "positiveTrue": 275,
+          "positivePred": 555,
+          "brierScore": 0.09718,
+          "f1": 0.1831,
+          "iou": 0.1008,
+          "threshold": 0.25,
+          "rocAuc": 0.7801,
+          "prAuc": 0.1431
+        }
+      }
+    },
+    {
+      "scenarioId": "CAL01",
+      "cutoffStep": 42,
+      "cutoffMinute": 420,
+      "weather": {
+        "windSpeedMs": 10.36,
+        "windToDeg": 16.9,
+        "tempC": 27.47,
+        "humidityPct": 40.65,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 704,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 9748,
+        "recentPacketsUsed": 759,
+        "observedUniqueCells": 2802,
+        "blackoutUnobservedCells": 1294,
+        "coveragePct": 68.41,
+        "conflictsDetected": 711,
+        "maxAvailableStepSeen": 42,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 295,
+      "predictedAffectedCells": 1961,
+      "predictedNew3Cells": 352,
+      "predictedNew6Cells": 680,
+      "calibrationMetrics": {
+        "burning_now": {
+          "positiveTrue": 338,
+          "positivePred": 295,
+          "brierScore": 0.08753,
+          "f1": 0.0727,
+          "iou": 0.0377,
+          "threshold": 0.35,
+          "rocAuc": 0.7858,
+          "prAuc": 0.1563
+        },
+        "affected_now": {
+          "positiveTrue": 1211,
+          "positivePred": 1961,
+          "brierScore": 0.13283,
+          "f1": 0.7629,
+          "iou": 0.6167,
+          "threshold": 0.35,
+          "rocAuc": 0.9315,
+          "prAuc": 0.7962
+        },
+        "new_affected_3": {
+          "positiveTrue": 229,
+          "positivePred": 352,
+          "brierScore": 0.07057,
+          "f1": 0.0688,
+          "iou": 0.0357,
+          "threshold": 0.25,
+          "rocAuc": 0.6782,
+          "prAuc": 0.0824
+        },
+        "new_affected_6": {
+          "positiveTrue": 415,
+          "positivePred": 680,
+          "brierScore": 0.13573,
+          "f1": 0.1735,
+          "iou": 0.095,
+          "threshold": 0.25,
+          "rocAuc": 0.6845,
+          "prAuc": 0.1451
+        }
+      }
+    },
+    {
+      "scenarioId": "CAL01",
+      "cutoffStep": 54,
+      "cutoffMinute": 540,
+      "weather": {
+        "windSpeedMs": 9.627,
+        "windToDeg": 223.1,
+        "tempC": 27.43,
+        "humidityPct": 41.55,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 913,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 12634,
+        "recentPacketsUsed": 781,
+        "observedUniqueCells": 3061,
+        "blackoutUnobservedCells": 1035,
+        "coveragePct": 74.73,
+        "conflictsDetected": 1014,
+        "maxAvailableStepSeen": 54,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 150,
+      "predictedAffectedCells": 2827,
+      "predictedNew3Cells": 258,
+      "predictedNew6Cells": 485,
+      "calibrationMetrics": {
+        "burning_now": {
+          "positiveTrue": 404,
+          "positivePred": 150,
+          "brierScore": 0.09627,
+          "f1": 0.0469,
+          "iou": 0.024,
+          "threshold": 0.35,
+          "rocAuc": 0.7695,
+          "prAuc": 0.178
+        },
+        "affected_now": {
+          "positiveTrue": 2060,
+          "positivePred": 2827,
+          "brierScore": 0.14928,
+          "f1": 0.841,
+          "iou": 0.7256,
+          "threshold": 0.35,
+          "rocAuc": 0.8826,
+          "prAuc": 0.8367
+        },
+        "new_affected_3": {
+          "positiveTrue": 226,
+          "positivePred": 258,
+          "brierScore": 0.06484,
+          "f1": 0.0702,
+          "iou": 0.0364,
+          "threshold": 0.25,
+          "rocAuc": 0.6621,
+          "prAuc": 0.0798
+        },
+        "new_affected_6": {
+          "positiveTrue": 422,
+          "positivePred": 485,
+          "brierScore": 0.12331,
+          "f1": 0.1786,
+          "iou": 0.0981,
+          "threshold": 0.25,
+          "rocAuc": 0.689,
+          "prAuc": 0.1625
+        }
+      }
+    },
+    {
+      "scenarioId": "CAL01",
+      "cutoffStep": 66,
+      "cutoffMinute": 660,
+      "weather": {
+        "windSpeedMs": 8.089,
+        "windToDeg": 207.2,
+        "tempC": 26.68,
+        "humidityPct": 43.61,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 1144,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 15665,
+        "recentPacketsUsed": 881,
+        "observedUniqueCells": 3277,
+        "blackoutUnobservedCells": 819,
+        "coveragePct": 80.0,
+        "conflictsDetected": 1250,
+        "maxAvailableStepSeen": 66,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 93,
+      "predictedAffectedCells": 3478,
+      "predictedNew3Cells": 127,
+      "predictedNew6Cells": 260,
+      "calibrationMetrics": {
+        "burning_now": {
+          "positiveTrue": 398,
+          "positivePred": 93,
+          "brierScore": 0.09062,
+          "f1": 0.1141,
+          "iou": 0.0605,
+          "threshold": 0.35,
+          "rocAuc": 0.8191,
+          "prAuc": 0.2388
+        },
+        "affected_now": {
+          "positiveTrue": 2920,
+          "positivePred": 3478,
+          "brierScore": 0.11295,
+          "f1": 0.9112,
+          "iou": 0.8369,
+          "threshold": 0.35,
+          "rocAuc": 0.8632,
+          "prAuc": 0.9197
+        },
+        "new_affected_3": {
+          "positiveTrue": 242,
+          "positivePred": 127,
+          "brierScore": 0.05862,
+          "f1": 0.1247,
+          "iou": 0.0665,
+          "threshold": 0.25,
+          "rocAuc": 0.7246,
+          "prAuc": 0.1347
+        },
+        "new_affected_6": {
+          "positiveTrue": 409,
+          "positivePred": 260,
+          "brierScore": 0.09558,
+          "f1": 0.2332,
+          "iou": 0.132,
+          "threshold": 0.25,
+          "rocAuc": 0.7629,
+          "prAuc": 0.265
+        }
+      }
+    },
+    {
+      "scenarioId": "BLIND01",
+      "cutoffStep": 18,
+      "cutoffMinute": 180,
+      "weather": {
+        "windSpeedMs": 7.325,
+        "windToDeg": 259.0,
+        "tempC": 23.92,
+        "humidityPct": 45.18,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 342,
+        "windShiftDetected": false
+      },
+      "reconstruction": {
+        "validPacketsUsed": 4542,
+        "recentPacketsUsed": 831,
+        "observedUniqueCells": 2164,
+        "blackoutUnobservedCells": 1932,
+        "coveragePct": 52.83,
+        "conflictsDetected": 222,
+        "maxAvailableStepSeen": 18,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 92,
+      "predictedAffectedCells": 312,
+      "predictedNew3Cells": 186,
+      "predictedNew6Cells": 361
+    },
+    {
+      "scenarioId": "BLIND01",
+      "cutoffStep": 30,
+      "cutoffMinute": 300,
+      "weather": {
+        "windSpeedMs": 9.039,
+        "windToDeg": 336.0,
+        "tempC": 26.02,
+        "humidityPct": 42.91,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 513,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 7289,
+        "recentPacketsUsed": 655,
+        "observedUniqueCells": 2579,
+        "blackoutUnobservedCells": 1517,
+        "coveragePct": 62.96,
+        "conflictsDetected": 471,
+        "maxAvailableStepSeen": 30,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 181,
+      "predictedAffectedCells": 986,
+      "predictedNew3Cells": 250,
+      "predictedNew6Cells": 556
+    },
+    {
+      "scenarioId": "BLIND01",
+      "cutoffStep": 42,
+      "cutoffMinute": 420,
+      "weather": {
+        "windSpeedMs": 9.924,
+        "windToDeg": 61.8,
+        "tempC": 27.24,
+        "humidityPct": 41.25,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 700,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 9756,
+        "recentPacketsUsed": 777,
+        "observedUniqueCells": 2805,
+        "blackoutUnobservedCells": 1291,
+        "coveragePct": 68.48,
+        "conflictsDetected": 743,
+        "maxAvailableStepSeen": 42,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 249,
+      "predictedAffectedCells": 1985,
+      "predictedNew3Cells": 445,
+      "predictedNew6Cells": 807
+    },
+    {
+      "scenarioId": "BLIND01",
+      "cutoffStep": 54,
+      "cutoffMinute": 540,
+      "weather": {
+        "windSpeedMs": 9.534,
+        "windToDeg": 7.7,
+        "tempC": 27.41,
+        "humidityPct": 43.17,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 895,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 12652,
+        "recentPacketsUsed": 755,
+        "observedUniqueCells": 3069,
+        "blackoutUnobservedCells": 1027,
+        "coveragePct": 74.93,
+        "conflictsDetected": 1071,
+        "maxAvailableStepSeen": 54,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 238,
+      "predictedAffectedCells": 3118,
+      "predictedNew3Cells": 237,
+      "predictedNew6Cells": 481
+    },
+    {
+      "scenarioId": "BLIND01",
+      "cutoffStep": 66,
+      "cutoffMinute": 660,
+      "weather": {
+        "windSpeedMs": 8.002,
+        "windToDeg": 332.8,
+        "tempC": 26.48,
+        "humidityPct": 45.63,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 1123,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 15652,
+        "recentPacketsUsed": 849,
+        "observedUniqueCells": 3253,
+        "blackoutUnobservedCells": 843,
+        "coveragePct": 79.42,
+        "conflictsDetected": 1311,
+        "maxAvailableStepSeen": 66,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 65,
+      "predictedAffectedCells": 3612,
+      "predictedNew3Cells": 82,
+      "predictedNew6Cells": 177
+    },
+    {
+      "scenarioId": "BLIND02",
+      "cutoffStep": 18,
+      "cutoffMinute": 180,
+      "weather": {
+        "windSpeedMs": 7.399,
+        "windToDeg": 258.0,
+        "tempC": 23.92,
+        "humidityPct": 45.89,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 337,
+        "windShiftDetected": false
+      },
+      "reconstruction": {
+        "validPacketsUsed": 4554,
+        "recentPacketsUsed": 832,
+        "observedUniqueCells": 2132,
+        "blackoutUnobservedCells": 1964,
+        "coveragePct": 52.05,
+        "conflictsDetected": 210,
+        "maxAvailableStepSeen": 18,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 90,
+      "predictedAffectedCells": 315,
+      "predictedNew3Cells": 178,
+      "predictedNew6Cells": 358
+    },
+    {
+      "scenarioId": "BLIND02",
+      "cutoffStep": 30,
+      "cutoffMinute": 300,
+      "weather": {
+        "windSpeedMs": 9.426,
+        "windToDeg": 153.2,
+        "tempC": 26.06,
+        "humidityPct": 44.19,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 515,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 7294,
+        "recentPacketsUsed": 638,
+        "observedUniqueCells": 2555,
+        "blackoutUnobservedCells": 1541,
+        "coveragePct": 62.38,
+        "conflictsDetected": 450,
+        "maxAvailableStepSeen": 30,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 176,
+      "predictedAffectedCells": 979,
+      "predictedNew3Cells": 285,
+      "predictedNew6Cells": 563
+    },
+    {
+      "scenarioId": "BLIND02",
+      "cutoffStep": 42,
+      "cutoffMinute": 420,
+      "weather": {
+        "windSpeedMs": 10.061,
+        "windToDeg": 146.2,
+        "tempC": 27.29,
+        "humidityPct": 43.03,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 689,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 9813,
+        "recentPacketsUsed": 747,
+        "observedUniqueCells": 2774,
+        "blackoutUnobservedCells": 1322,
+        "coveragePct": 67.72,
+        "conflictsDetected": 746,
+        "maxAvailableStepSeen": 42,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 249,
+      "predictedAffectedCells": 1953,
+      "predictedNew3Cells": 294,
+      "predictedNew6Cells": 570
+    },
+    {
+      "scenarioId": "BLIND02",
+      "cutoffStep": 54,
+      "cutoffMinute": 540,
+      "weather": {
+        "windSpeedMs": 9.322,
+        "windToDeg": 4.8,
+        "tempC": 27.64,
+        "humidityPct": 41.76,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 892,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 12688,
+        "recentPacketsUsed": 758,
+        "observedUniqueCells": 3016,
+        "blackoutUnobservedCells": 1080,
+        "coveragePct": 73.63,
+        "conflictsDetected": 1056,
+        "maxAvailableStepSeen": 54,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 305,
+      "predictedAffectedCells": 3007,
+      "predictedNew3Cells": 364,
+      "predictedNew6Cells": 626
+    },
+    {
+      "scenarioId": "BLIND02",
+      "cutoffStep": 66,
+      "cutoffMinute": 660,
+      "weather": {
+        "windSpeedMs": 7.972,
+        "windToDeg": 352.3,
+        "tempC": 26.47,
+        "humidityPct": 45.04,
+        "source": "CAUSAL_WEATHER_PACKETS",
+        "packetsUsed": 1133,
+        "windShiftDetected": true
+      },
+      "reconstruction": {
+        "validPacketsUsed": 15695,
+        "recentPacketsUsed": 864,
+        "observedUniqueCells": 3230,
+        "blackoutUnobservedCells": 866,
+        "coveragePct": 78.86,
+        "conflictsDetected": 1301,
+        "maxAvailableStepSeen": 66,
+        "causalLeakageCheck": true
+      },
+      "predictedBurningCells": 84,
+      "predictedAffectedCells": 3756,
+      "predictedNew3Cells": 71,
+      "predictedNew6Cells": 130
+    }
+  ],
+  "outputsDir": "data\\processed\\blackout",
+  "limitations": [
+    "Mean-field probabilistic forecast approximates multi-step spread without full Monte Carlo covariance.",
+    "BLIND01 and BLIND02 ground truth is withheld by organisers; only causal predictions are exported."
+  ]
+}

@@ -17,6 +17,12 @@ import { ScenarioAnalysis } from './pages/ScenarioAnalysis'
 import { Afterburn } from './pages/Afterburn'
 import { DataManagement } from './pages/DataManagement'
 import { SystemSettings } from './pages/SystemSettings'
+import { AdaptionAI } from './pages/AdaptionAI'
+import { BlackoutIntel } from './pages/BlackoutIntel'
+import { Firewall } from './pages/Firewall'
+import { AirWatch } from './pages/AirWatch'
+import { ResQAI } from './pages/ResQAI'
+import { WhyAI } from './pages/WhyAI'
 
 function PageRouter() {
   const { activePage } = useFireline()
@@ -51,6 +57,18 @@ function PageRouter() {
         return <Afterburn />
       case 'data-management':
         return <DataManagement />
+      case 'adaption-ai':
+        return <AdaptionAI />
+      case 'blackout-intel':
+        return <BlackoutIntel />
+      case 'firewall':
+        return <Firewall />
+      case 'airwatch':
+        return <AirWatch />
+      case 'resq-ai':
+        return <ResQAI />
+      case 'why-ai':
+        return <WhyAI />
       case 'system-settings':
         return <SystemSettings />
       default:

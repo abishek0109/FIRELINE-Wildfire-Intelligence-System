@@ -1,0 +1,672 @@
+{
+  "trainedAt": "2026-12-23T08:39:26.602102+00:00",
+  "dataset": "data/processed/historical_transitions_clean.csv",
+  "splitStrategy": "Scenario-grouped (train: 0-79, val: 80-99, test: 100-119) + 5-fold GroupKFold CV",
+  "rowCounts": {
+    "train": 8012,
+    "val": 2035,
+    "test": 1953
+  },
+  "positiveRates": {
+    "train": 0.2009,
+    "val": 0.1971,
+    "test": 0.1787
+  },
+  "features": [
+    "fuel_density",
+    "moisture",
+    "slope_deg",
+    "wind_toward_target_ms",
+    "distance_m",
+    "dry_fuel_index",
+    "wind_pos_ms",
+    "uphill_slope_deg",
+    "is_diagonal"
+  ],
+  "selectedModel": "logistic_regression_calibrated",
+  "selectedBaseModel": "logistic_regression",
+  "calibratedImprovedBrier": true,
+  "calibratedTestMetrics": {
+    "threshold": 0.3,
+    "precision": 0.4821,
+    "recall": 0.6189,
+    "f1": 0.542,
+    "rocAuc": 0.824,
+    "prAuc": 0.54,
+    "brierScore": 0.1119,
+    "logLoss": 0.3592,
+    "calibrationCurve": [
+      {
+        "meanPredicted": 0.0105,
+        "fractionPositive": 0.0041
+      },
+      {
+        "meanPredicted": 0.0286,
+        "fractionPositive": 0.0328
+      },
+      {
+        "meanPredicted": 0.0508,
+        "fractionPositive": 0.0738
+      },
+      {
+        "meanPredicted": 0.0852,
+        "fractionPositive": 0.0902
+      },
+      {
+        "meanPredicted": 0.1394,
+        "fractionPositive": 0.1311
+      },
+      {
+        "meanPredicted": 0.2196,
+        "fractionPositive": 0.1844
+      },
+      {
+        "meanPredicted": 0.3553,
+        "fractionPositive": 0.3361
+      },
+      {
+        "meanPredicted": 0.6181,
+        "fractionPositive": 0.5779
+      }
+    ]
+  },
+  "models": {
+    "logistic_regression": {
+      "cvRocAucMean": 0.8327,
+      "cvRocAucStd": 0.0194,
+      "valMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.6511,
+        "recall": 0.3815,
+        "f1": 0.4811,
+        "rocAuc": 0.8409,
+        "prAuc": 0.572,
+        "brierScore": 0.1161,
+        "logLoss": 0.3662,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0114,
+            "fractionPositive": 0.0039
+          },
+          {
+            "meanPredicted": 0.0308,
+            "fractionPositive": 0.0236
+          },
+          {
+            "meanPredicted": 0.0591,
+            "fractionPositive": 0.0591
+          },
+          {
+            "meanPredicted": 0.0997,
+            "fractionPositive": 0.0745
+          },
+          {
+            "meanPredicted": 0.159,
+            "fractionPositive": 0.1614
+          },
+          {
+            "meanPredicted": 0.247,
+            "fractionPositive": 0.2323
+          },
+          {
+            "meanPredicted": 0.3797,
+            "fractionPositive": 0.4016
+          },
+          {
+            "meanPredicted": 0.6505,
+            "fractionPositive": 0.6196
+          }
+        ]
+      },
+      "testMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.6175,
+        "recall": 0.384,
+        "f1": 0.4735,
+        "rocAuc": 0.824,
+        "prAuc": 0.54,
+        "brierScore": 0.1122,
+        "logLoss": 0.36,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0117,
+            "fractionPositive": 0.0041
+          },
+          {
+            "meanPredicted": 0.0313,
+            "fractionPositive": 0.0328
+          },
+          {
+            "meanPredicted": 0.0553,
+            "fractionPositive": 0.0738
+          },
+          {
+            "meanPredicted": 0.0918,
+            "fractionPositive": 0.0902
+          },
+          {
+            "meanPredicted": 0.1486,
+            "fractionPositive": 0.1311
+          },
+          {
+            "meanPredicted": 0.2315,
+            "fractionPositive": 0.1844
+          },
+          {
+            "meanPredicted": 0.3692,
+            "fractionPositive": 0.3361
+          },
+          {
+            "meanPredicted": 0.6288,
+            "fractionPositive": 0.5779
+          }
+        ]
+      },
+      "testMetricsTunedThreshold": {
+        "threshold": 0.3,
+        "precision": 0.4643,
+        "recall": 0.6332,
+        "f1": 0.5358,
+        "rocAuc": 0.824,
+        "prAuc": 0.54,
+        "brierScore": 0.1122,
+        "logLoss": 0.36,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0117,
+            "fractionPositive": 0.0041
+          },
+          {
+            "meanPredicted": 0.0313,
+            "fractionPositive": 0.0328
+          },
+          {
+            "meanPredicted": 0.0553,
+            "fractionPositive": 0.0738
+          },
+          {
+            "meanPredicted": 0.0918,
+            "fractionPositive": 0.0902
+          },
+          {
+            "meanPredicted": 0.1486,
+            "fractionPositive": 0.1311
+          },
+          {
+            "meanPredicted": 0.2315,
+            "fractionPositive": 0.1844
+          },
+          {
+            "meanPredicted": 0.3692,
+            "fractionPositive": 0.3361
+          },
+          {
+            "meanPredicted": 0.6288,
+            "fractionPositive": 0.5779
+          }
+        ]
+      }
+    },
+    "random_forest": {
+      "cvRocAucMean": 0.8221,
+      "cvRocAucStd": 0.0168,
+      "valMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.6025,
+        "recall": 0.3666,
+        "f1": 0.4558,
+        "rocAuc": 0.8306,
+        "prAuc": 0.556,
+        "brierScore": 0.1195,
+        "logLoss": 0.3759,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.012,
+            "fractionPositive": 0.0078
+          },
+          {
+            "meanPredicted": 0.0334,
+            "fractionPositive": 0.0315
+          },
+          {
+            "meanPredicted": 0.0619,
+            "fractionPositive": 0.0472
+          },
+          {
+            "meanPredicted": 0.1024,
+            "fractionPositive": 0.1059
+          },
+          {
+            "meanPredicted": 0.1561,
+            "fractionPositive": 0.1417
+          },
+          {
+            "meanPredicted": 0.2276,
+            "fractionPositive": 0.2992
+          },
+          {
+            "meanPredicted": 0.3688,
+            "fractionPositive": 0.3465
+          },
+          {
+            "meanPredicted": 0.6626,
+            "fractionPositive": 0.5961
+          }
+        ]
+      },
+      "testMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.5668,
+        "recall": 0.3524,
+        "f1": 0.4346,
+        "rocAuc": 0.817,
+        "prAuc": 0.5141,
+        "brierScore": 0.1154,
+        "logLoss": 0.3678,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.012,
+            "fractionPositive": 0.0041
+          },
+          {
+            "meanPredicted": 0.033,
+            "fractionPositive": 0.0287
+          },
+          {
+            "meanPredicted": 0.0583,
+            "fractionPositive": 0.0861
+          },
+          {
+            "meanPredicted": 0.0972,
+            "fractionPositive": 0.0738
+          },
+          {
+            "meanPredicted": 0.1495,
+            "fractionPositive": 0.168
+          },
+          {
+            "meanPredicted": 0.2304,
+            "fractionPositive": 0.1598
+          },
+          {
+            "meanPredicted": 0.3624,
+            "fractionPositive": 0.3525
+          },
+          {
+            "meanPredicted": 0.6456,
+            "fractionPositive": 0.5574
+          }
+        ]
+      },
+      "testMetricsTunedThreshold": {
+        "threshold": 0.225,
+        "precision": 0.3942,
+        "recall": 0.7049,
+        "f1": 0.5057,
+        "rocAuc": 0.817,
+        "prAuc": 0.5141,
+        "brierScore": 0.1154,
+        "logLoss": 0.3678,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.012,
+            "fractionPositive": 0.0041
+          },
+          {
+            "meanPredicted": 0.033,
+            "fractionPositive": 0.0287
+          },
+          {
+            "meanPredicted": 0.0583,
+            "fractionPositive": 0.0861
+          },
+          {
+            "meanPredicted": 0.0972,
+            "fractionPositive": 0.0738
+          },
+          {
+            "meanPredicted": 0.1495,
+            "fractionPositive": 0.168
+          },
+          {
+            "meanPredicted": 0.2304,
+            "fractionPositive": 0.1598
+          },
+          {
+            "meanPredicted": 0.3624,
+            "fractionPositive": 0.3525
+          },
+          {
+            "meanPredicted": 0.6456,
+            "fractionPositive": 0.5574
+          }
+        ]
+      }
+    },
+    "hist_gradient_boosting": {
+      "cvRocAucMean": 0.8162,
+      "cvRocAucStd": 0.0195,
+      "valMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.5891,
+        "recall": 0.3791,
+        "f1": 0.4613,
+        "rocAuc": 0.8223,
+        "prAuc": 0.542,
+        "brierScore": 0.1226,
+        "logLoss": 0.3848,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0071,
+            "fractionPositive": 0.0118
+          },
+          {
+            "meanPredicted": 0.0235,
+            "fractionPositive": 0.0354
+          },
+          {
+            "meanPredicted": 0.0487,
+            "fractionPositive": 0.0512
+          },
+          {
+            "meanPredicted": 0.0853,
+            "fractionPositive": 0.1059
+          },
+          {
+            "meanPredicted": 0.1419,
+            "fractionPositive": 0.1457
+          },
+          {
+            "meanPredicted": 0.2238,
+            "fractionPositive": 0.2835
+          },
+          {
+            "meanPredicted": 0.3779,
+            "fractionPositive": 0.3465
+          },
+          {
+            "meanPredicted": 0.6819,
+            "fractionPositive": 0.5961
+          }
+        ]
+      },
+      "testMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.5649,
+        "recall": 0.3868,
+        "f1": 0.4592,
+        "rocAuc": 0.8085,
+        "prAuc": 0.5022,
+        "brierScore": 0.1186,
+        "logLoss": 0.3789,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0073,
+            "fractionPositive": 0.0122
+          },
+          {
+            "meanPredicted": 0.0232,
+            "fractionPositive": 0.0492
+          },
+          {
+            "meanPredicted": 0.0463,
+            "fractionPositive": 0.0697
+          },
+          {
+            "meanPredicted": 0.0796,
+            "fractionPositive": 0.0738
+          },
+          {
+            "meanPredicted": 0.1347,
+            "fractionPositive": 0.1311
+          },
+          {
+            "meanPredicted": 0.2225,
+            "fractionPositive": 0.2213
+          },
+          {
+            "meanPredicted": 0.3758,
+            "fractionPositive": 0.3074
+          },
+          {
+            "meanPredicted": 0.6757,
+            "fractionPositive": 0.5656
+          }
+        ]
+      },
+      "testMetricsTunedThreshold": {
+        "threshold": 0.25,
+        "precision": 0.4168,
+        "recall": 0.6533,
+        "f1": 0.5089,
+        "rocAuc": 0.8085,
+        "prAuc": 0.5022,
+        "brierScore": 0.1186,
+        "logLoss": 0.3789,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0073,
+            "fractionPositive": 0.0122
+          },
+          {
+            "meanPredicted": 0.0232,
+            "fractionPositive": 0.0492
+          },
+          {
+            "meanPredicted": 0.0463,
+            "fractionPositive": 0.0697
+          },
+          {
+            "meanPredicted": 0.0796,
+            "fractionPositive": 0.0738
+          },
+          {
+            "meanPredicted": 0.1347,
+            "fractionPositive": 0.1311
+          },
+          {
+            "meanPredicted": 0.2225,
+            "fractionPositive": 0.2213
+          },
+          {
+            "meanPredicted": 0.3758,
+            "fractionPositive": 0.3074
+          },
+          {
+            "meanPredicted": 0.6757,
+            "fractionPositive": 0.5656
+          }
+        ]
+      }
+    },
+    "mlp_neural_net": {
+      "cvRocAucMean": 0.8251,
+      "cvRocAucStd": 0.0209,
+      "valMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.6282,
+        "recall": 0.3666,
+        "f1": 0.463,
+        "rocAuc": 0.8361,
+        "prAuc": 0.558,
+        "brierScore": 0.1178,
+        "logLoss": 0.3709,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0142,
+            "fractionPositive": 0.0
+          },
+          {
+            "meanPredicted": 0.0337,
+            "fractionPositive": 0.0276
+          },
+          {
+            "meanPredicted": 0.06,
+            "fractionPositive": 0.063
+          },
+          {
+            "meanPredicted": 0.0975,
+            "fractionPositive": 0.0863
+          },
+          {
+            "meanPredicted": 0.1554,
+            "fractionPositive": 0.1614
+          },
+          {
+            "meanPredicted": 0.2439,
+            "fractionPositive": 0.2323
+          },
+          {
+            "meanPredicted": 0.379,
+            "fractionPositive": 0.3937
+          },
+          {
+            "meanPredicted": 0.6385,
+            "fractionPositive": 0.6118
+          }
+        ]
+      },
+      "testMetricsDefault": {
+        "threshold": 0.5,
+        "precision": 0.6326,
+        "recall": 0.3897,
+        "f1": 0.4823,
+        "rocAuc": 0.8223,
+        "prAuc": 0.5418,
+        "brierScore": 0.1126,
+        "logLoss": 0.3613,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0145,
+            "fractionPositive": 0.0041
+          },
+          {
+            "meanPredicted": 0.0335,
+            "fractionPositive": 0.0328
+          },
+          {
+            "meanPredicted": 0.0571,
+            "fractionPositive": 0.0697
+          },
+          {
+            "meanPredicted": 0.0923,
+            "fractionPositive": 0.0984
+          },
+          {
+            "meanPredicted": 0.1483,
+            "fractionPositive": 0.123
+          },
+          {
+            "meanPredicted": 0.2299,
+            "fractionPositive": 0.1885
+          },
+          {
+            "meanPredicted": 0.3656,
+            "fractionPositive": 0.3197
+          },
+          {
+            "meanPredicted": 0.6224,
+            "fractionPositive": 0.5943
+          }
+        ]
+      },
+      "testMetricsTunedThreshold": {
+        "threshold": 0.3,
+        "precision": 0.4678,
+        "recall": 0.6246,
+        "f1": 0.535,
+        "rocAuc": 0.8223,
+        "prAuc": 0.5418,
+        "brierScore": 0.1126,
+        "logLoss": 0.3613,
+        "calibrationCurve": [
+          {
+            "meanPredicted": 0.0145,
+            "fractionPositive": 0.0041
+          },
+          {
+            "meanPredicted": 0.0335,
+            "fractionPositive": 0.0328
+          },
+          {
+            "meanPredicted": 0.0571,
+            "fractionPositive": 0.0697
+          },
+          {
+            "meanPredicted": 0.0923,
+            "fractionPositive": 0.0984
+          },
+          {
+            "meanPredicted": 0.1483,
+            "fractionPositive": 0.123
+          },
+          {
+            "meanPredicted": 0.2299,
+            "fractionPositive": 0.1885
+          },
+          {
+            "meanPredicted": 0.3656,
+            "fractionPositive": 0.3197
+          },
+          {
+            "meanPredicted": 0.6224,
+            "fractionPositive": 0.5943
+          }
+        ]
+      }
+    }
+  },
+  "featureImportance": [
+    {
+      "feature": "wind_toward_target_ms",
+      "importance": 0.10243,
+      "std": 0.00701
+    },
+    {
+      "feature": "fuel_density",
+      "importance": 0.10091,
+      "std": 0.00919
+    },
+    {
+      "feature": "slope_deg",
+      "importance": 0.08615,
+      "std": 0.00871
+    },
+    {
+      "feature": "moisture",
+      "importance": 0.06039,
+      "std": 0.0054
+    },
+    {
+      "feature": "wind_pos_ms",
+      "importance": 0.00207,
+      "std": 0.00089
+    },
+    {
+      "feature": "dry_fuel_index",
+      "importance": 3e-05,
+      "std": 0.00032
+    },
+    {
+      "feature": "uphill_slope_deg",
+      "importance": -0.00031,
+      "std": 0.00019
+    },
+    {
+      "feature": "distance_m",
+      "importance": -0.00134,
+      "std": 0.00099
+    },
+    {
+      "feature": "is_diagonal",
+      "importance": -0.00134,
+      "std": 0.00099
+    }
+  ],
+  "artifactPath": "backend\\models\\spread_transition_model.joblib",
+  "fallbackArtifactPath": "backend\\models\\spread_baseline_logreg.joblib",
+  "limitations": [
+    "Trained on synthetic benchmark historical_transitions.csv (120 scenarios); requires real regional wildfire observations before operational deployment.",
+    "Assumes pairwise neighbor transition independence conditional on terrain/weather features."
+  ]
+}

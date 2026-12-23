@@ -1,16 +1,30 @@
-# FIRELINE — AI-Powered Wildfire Intelligence & Command System (`version-4`)
+# FIRELINE — AI-Powered Wildfire Intelligence & Command System (`version-5`)
 
 **PREDICT. PREVENT. ADAPT. CONTAIN.**
 
-> **Branch:** `version-4` — Deep Forest-Pine & Ivory Command Interface Edition  
-> **Live Demo (GitHub Pages):** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
-> Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE**.
+> **Branch:** `version-5` — Full Mission 01 + The Blackout + Live Adaption Labs Integration Edition  
+> **Previous Live Demo (version-4):** https://abishek0109.github.io/FIRELINE-Wildfire-Intelligence-System/  
+> Built for **Ooty Hacks 2026 — Mission 01: The FIRELINE & Bonus Mission: The Blackout**.
 
 FIRELINE is an offline-capable, local-first wildfire intelligence, simulation, and human-in-the-loop decision-support command platform. It **never** autonomously dispatches physical firefighting teams, issues evacuation orders, or disguises simulated data as live satellite feeds.
 
 ---
 
-## What's New in `version-4`
+## What's New in `version-5` (Mission 01 + The Blackout + Live Adaption Labs Integration)
+
+- **Reproducible 64×64 Data Pipeline** ([backend/app/data_pipeline.py](backend/app/data_pipeline.py)): Processes the official immutable `PS1_THE_BLACKOUT_Wind_Shift_Datasets/` bundle — removes **1,770 exact duplicates**, aligns all **4,096 cells** (`C0000`–`C4095`), converts mixed units (`ft→m`, `km/h→m/s`, `pct→fraction`), quarantines **5,012 invalid thermal packets**, and writes SHA-256 provenance reports to `data/processed/data_quality_report.json`.
+- **Trained Local Predictive ML** ([backend/app/ml/train_models.py](backend/app/ml/train_models.py)): Scenario-grouped validation (train `0–79`, val `80–99`, holdout test `100–119`, 5-fold `GroupKFold`). Selected `logistic_regression_calibrated` (**CV ROC-AUC `0.8327`, holdout ROC-AUC `0.8240`, PR-AUC `0.5400`, Brier `0.1122`**).
+- **The Blackout — Partial Observability** ([backend/app/blackout.py](backend/app/blackout.py)): Strict causal assimilation (`available_step <= cutoff_step`) combining a physics-ML prior with Bayesian thermal updates. **`CAL01` `affected_now` ROC-AUC `0.9277`, PR-AUC `0.8223`, F1 `0.7885`, IoU `0.6579`, Brier `0.09756`**; `burning_now` ROC-AUC **`0.8448`**; exports 10 blind checkpoint forecast CSVs under `data/processed/blackout/`.
+- **Real Resource Optimisation & Controlled Comparison** ([backend/app/optimisation.py](backend/app/optimisation.py)): Uses `core_reference/resources.csv` (`U1–U6`) with **terrain-weighted Dijkstra routing** and **SciPy Hungarian assignment** (zero double-booking, zero hardcoded metrics). Baseline vs Optimised (120 min, seed `42`, identical initial conditions): **`116.0 → 31.0 ha` burned (`-73.3%`, `85.0 ha` saved)**, **`23.97 km` routed travel**, perimeter `11.8 → 5.6 km`.
+- **7 Assessments (A1–A7), 5 Engines & 7 Structured Agents** (`assessments.py`, `engines.py`, `agents.py`) with deterministic safety guardrails (`RULE-SAFE-01..04`), event envelopes, conflict escalation, and role-gated human approval.
+- **Live Adaption Labs Integration** (`adaption v0.21.0`, `https://api.prod.adaptionlabs.ai`, **Adaption AI** view):
+  - Verified live connection (`CONNECTED`), strict compatibility guard blocking raw numerical/geospatial CSVs, traceable seed dataset (`data/adaption/fireline_decision_support.jsonl`, 12 rows).
+  - **Live Adaptive Data `adapt` succeeded:** source `ebb5402c-9751-4ee7-8d38-0a7287e6ca7c` → adapted dataset **`b9283f9a-9762-4a2c-a9a9-c72427c6b637`** (`12/12` rows, **`status: succeeded`**, quality score **`7.0 → 7.8` (+11.4%)**, completion quality gain **`+13.2%`**, exported locally to `data/adaption/exports/b9283f9a-9762-4a2c-a9a9-c72427c6b637_adapted.bin`).
+  - **AutoScientist `recommend-hyperparams` verified** (`google/gemma-3-4b-pt`, LoRA `r=16`, `lr=5e-5`). Fine-tuning launch requires ≥ 1,000 rows per platform policy (current effective size: 12).
+  - Central SQLite Model Registry (`LOCAL` + `ADAPTION`) with explicit human approval gate & offline degraded queue. *(Credentials stored only in gitignored `.env` — never committed.)*
+- **Real 64×64 Terrain Wired into Frontend + 6 New Views:** `landscape.ts` loads `processedTerrain.json`, `ScenarioAnalysis.tsx` connects live to `POST /api/scenarios/compare`, plus **Adaption AI**, **The Blackout**, **Firewall**, **AirWatch**, **ResQ AI**, and **Why AI** (21 total views).
+- **Complete Technical Docs & Official Inputs Included:** 18 documents in `docs/`, official challenge PDFs (`PS1_1.pdf`, `PS1_THE_BLACKOUT_Participant_Release.pdf`, architecture spec), and immutable raw benchmark bundle (`PS1_THE_BLACKOUT_Wind_Shift_Datasets/`).
+- **Automated Verification:** `pytest` (**17/17 passing**) and `tsc -b && vite build` (**clean build**, 0 TypeScript errors).
 
 - **Forest-Pine & Ivory Design System**: Deep evergreen pine collapsible sidebar (`#102B24`), recessed Active Incident switcher card, clean white breadcrumb header (`FIRELINE > Overview`), pastel-accented KPI cards, warm off-white canvas (`#F6F8F6`), hairline-bordered cards, and solid forest-emerald primary CTAs (`#1F6B4E`).
 - **Offline-Safe Light Cartographic GIS**: Leaflet tactical vector map styled for crisp readability in the light workspace, with optional online light basemap toggle in System Settings.
@@ -101,16 +115,38 @@ python run.py
 The API runs on `http://127.0.0.1:8000` (interactive docs at `http://127.0.0.1:8000/docs`).  
 To connect the frontend to the running backend, open **System Settings** and turn off **Force Offline Mode**.
 
+#### Quick Verification & Pipeline Commands (Windows PowerShell)
+
+```powershell
+# 1. Run reproducible 64x64 data pipeline (keeps raw CSVs immutable)
+python -m backend.app.data_pipeline
+
+# 2. Train & validate local ML spread models (scenario-grouped CV)
+python -m backend.app.ml.train_models
+
+# 3. Run The Blackout causal reconstruction & BLIND01/BLIND02 exports
+python -m backend.app.blackout
+
+# 4. Run full automated backend test suite
+python -m pytest -v backend/tests/test_fireline.py
+
+# 5. Start backend API (interactive docs: http://127.0.0.1:8000/docs)
+cd backend; python run.py
+
+# 6. Build & run frontend (works offline standalone or linked to backend)
+cd frontend; npm run build; npm run dev
+```
+
+*(Note: If `python` resolves to the Windows Store stub, use your Python 3.11 interpreter explicitly or activate `backend/.venv`.)*
+
 #### Available API & WebSocket Endpoints
-- `GET /api/health` — Backend status check
-- `GET /api/incidents` — Seeded incident list
-- `GET /api/events` — Audit and system event log
-- `POST /api/simulation/run` — Execute deterministic 64×64 simulation
-- `POST /api/agents/run` — Evaluate deterministic safety rules & inter-agent conflicts
-- `GET /api/plans/decisions` / `POST /api/plans/decisions` — Record human plan decisions
-- `POST /api/alerts/{alert_id}/ack` — Acknowledge alert
-- `GET /api/datasets` / `POST /api/datasets/upload` — Upload & validate CSV/JSON datasets
-- `WS /ws/events` — Real-time local event stream
+See [docs/API_DOCUMENTATION.md](docs/API_DOCUMENTATION.md) for the full endpoint catalogue covering:
+- Core: `/api/health`, `/api/incidents`, `/api/events`, `WS /ws/events`
+- Data & ML: `/api/data/quality-report`, `/api/data/terrain`, `/api/data/resources`, `/api/ml/metrics`, `/api/ml/terrain-risk`, `/api/ml/predict-transition`
+- Blackout, Assessments & Engines: `/api/blackout/summary`, `/api/assessments`, `/api/assessments/A1..A7`, `/api/engines`
+- Simulation & Optimisation: `/api/simulation/run`, `/api/optimisation/allocate`, `/api/scenarios/compare`
+- Agents, Governance & Sync: `/api/agents/run`, `/api/plans/decisions`, `/api/alerts/{id}/ack`, `/api/sync/items`
+- Adaption AI & Model Registry: `/api/adaption/*`, `/api/models/*`
 
 ---
 

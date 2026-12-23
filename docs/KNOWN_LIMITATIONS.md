@@ -1,0 +1,11 @@
+# Known Limitations & Honest Disclosure
+
+1. **Adaption Live Cloud Execution Blocked:** `ADAPTION_API_KEY` is not configured in this environment and outbound internet access is blocked inside the sandbox. Full client/service/API/UI/registry code and mocked tests are complete; live Adaptive Data & AutoScientist runs require the user to supply a key and run locally.
+2. **Git Backup Branch Creation Blocked in Sandbox:** `.git/refs/` is read-only inside the sandbox, so `git branch backup/...` / `git tag backup-...` returned `Permission denied`. Baseline commit `c4c1412` on `version-4` remains untouched; `main` and all other branches are untouched.
+3. **Unavailable Live Sensor Feeds:** No live NASA FIRMS / ISRO satellite hotspots, no live PM2.5 / AQI sensors (marked `UNAVAILABLE` in **AirWatch**), no real VHF radio / satellite messenger gateway, and no live AVL/SCADA unit telemetry exist in this offline bundle.
+4. **Synthetic Benchmark Domain:** `PS1_THE_BLACKOUT_Wind_Shift_Datasets/` uses local Cartesian metres `(x_m, y_m)` without an EPSG CRS or real road shapefile. Tactical Leaflet maps on the Command Center / BlazeNav pages display synthetic Nilgiris demonstration overlays for GIS visualization and are explicitly labelled.
+5. **Simulator Scope:** The 64×64 cellular automaton (with optional ML transition coupling) is a hackathon decision-support prototype — not a certified operational physics solver (no spotting, crown fire transition, or 3D plume coupling).
+6. **Optimisation Assumptions:** Dijkstra travel uses terrain/slope/barrier costs on the 64×64 grid rather than a surveyed road graph; water usage (`1.8 kL` per suppressed cell) is a documented planning assumption.
+7. **Seed Adaption Instruction Dataset Size:** `data/adaption/fireline_decision_support.jsonl` contains 12 traceable, rule-grounded seed examples (no raw prose incident reports exist in the provided CSV bundle). Expand with human-reviewed operational reports before production LLM fine-tuning.
+8. **BLIND01 / BLIND02 Ground Truth:** Withheld by organisers as blind evaluation targets; only causal predictions are exported under `data/processed/blackout/`.
+9. **Mobile Companion App:** Per the architecture specification, web-first implementation is prioritised; a native Flutter/mobile offline field app remains a future Phase 2 extension.

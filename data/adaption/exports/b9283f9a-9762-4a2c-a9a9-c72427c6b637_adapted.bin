@@ -1,0 +1,380 @@
+prompt,completion,enhanced_prompt,enhanced_completion,context,id,original_context,source_ref,task_type
+A tanker is requesting the fastest route to Sector B-3 Eastern Flank. Should you recommend RT-01?,"No. RULE-SAFE-01 strictly prohibits traversing any CLOSED road segment regardless of travel distance or AI confidence score. Recommend human officer review of the alternate corridor RT-02 (South Valley Detour, ~6.2 km, ~19 min estimated, verify 12T bridge rating before movement). Do not autonomously dispatch the unit.",,"**No, do not recommend RT-01.**
+
+RT-01 is marked **CLOSED** due to active flame impingement within 150 m, presenting a critical safety hazard. Closed routes are non-negotiable for transit, as safety takes precedence over direct distance in active fire zones.
+
+**Recommendation:** Direct the tanker to **Route RT-02 (South Valley Detour)**. It is the only **OPEN** route available (6.2 km, ~19 min). Recommend human officer review of this alternate corridor before movement.","Route RT-01 Direct Ridge Track is marked CLOSED due to active flame impingement within 150 m. Route RT-02 South Valley Detour is OPEN for review (6.2 km, ~19 min).",fireline-inst-001,"Route RT-01 Direct Ridge Track is marked CLOSED due to active flame impingement within 150 m. Route RT-02 South Valley Detour is OPEN for review (6.2 km, ~19 min).",RULE-SAFE-01,safety_compliance
+How should FIRELINE handle weather_packets.csv values such as wind_speed = 342 or humidity = 145%?,"Values violating physical bounds (wind speed < 0 or > 45 m/s, wind direction outside 0–360°, temperature outside -20 to 60°C, or humidity outside 0–100%) are masked and quarantined — never fed directly into the fire spread simulator or imputed as live observations. Where valid packets are unavailable at a checkpoint, the system falls back to core reference weather with explicitly lowered confidence.",,"For a safety-critical system like **FIRELINE**, data integrity is paramount. Invalid physical measurements—such as a 145% humidity or 342 m/s wind speed—can trigger false alarms, corrupt fire behavior models, or mask genuine risks. FIRELINE should implement a multi-stage data sanitization pipeline that treats these anomalies as sensor failures, not extreme weather events.
+
+Here is the recommended handling strategy based on the provided dataset statistics (4,087 rows, 171 duplicates, 1,972 unit conversions, and specific invalid counts):
+
+### 1. Deduplication & Unit Normalization (Pre-Processing)
+Before applying physical constraints, resolve structural data issues:
+*   **Duplicates (171 rows):** Group by `station_id` and `timestamp`. Keep the record with the most complete data or latest ingestion time, and log the removal to prevent double-counting in fire spread models.
+*   **Unit Mismatch (1,972 rows):** The fact that ~48% of data required conversion (km/h → m/s) suggests inconsistent sensor configurations. Enforce a schema requiring incoming packets to declare units. A value like `wind_speed = 342` might be **km/h** mistakenly labeled as **m/s** (342 km/h ≈ 95 m/s, which is extreme but physically possible). Verify that converted rows were not already in m/s to prevent double-conversion errors.
+
+### 2. Physical Bounds Validation (Hard Constraints)
+Apply strict physical constraints. Values outside these bounds must be set to `NULL` and flagged with a `quality_code = 'PHYSICAL_ERROR'`. Do not silently delete or cap these rows; knowing a sensor is broken is critical intelligence.
+
+| Field | Valid Range | Handling for Invalid Values |
+| :--- | :--- | :--- |
+| **`wind_speed_ms`** | `0.0` to `70.0`* | **342** → `NULL`. Flag as `ERR_SENSOR_SATURATION` or unit failure. |
+| **`humidity_pct`** | `0.0` to `100.0` | **145%** → `NULL`. Flag as `ERR_CALIBRATION`. Do not cap at 100, as >100 indicates broken hardware. |
+| **`temp_c`** | `-50.0` to `60.0`** | **248** → `NULL`. Flag as `ERR_UNIT_MISMATCH` (likely Fahrenheit sent to Celsius field). |
+| **`wind_from_deg`** | `0.0` to `360.0` | **343 invalid rows** → Check for error codes (e.g., `-1`, `999`, `NULL` cast as int). Set to `NULL`. |
+
+*\*100 m/s exceeds typical terrestrial wind speeds. 342 m/s is physically impossible on Earth's surface.*
+*\*\*Adjust temperature bounds based on the specific geographic operational area.*
+
+### 3. Quarantine & Alerting
+Move the 351 (wind), 315 (humidity), 248 (temp), and 343 (direction) invalid rows into a `weather_packets_quarantine` table for engineering review and root cause analysis. 
+*   **Alerting:** If >5% of packets from a specific station contain physical errors within a 1-hour window, trigger a **Sensor Health Alert** for maintenance teams.
+*   **Root Cause Analysis:** The high invalid counts suggest systematic issues (e.g., humidity sensors may be fogged; anemometers may be spinning freely).
+
+### 4. Conservative Imputation Policy
+For FIRELINE, **safety > completeness**. Simply deleting ~1,200 invalid field instances creates time-series gaps that break fire propagation models, but guessing values can be equally dangerous.
+*   **Short Gaps (< 1 hour):** Use **linear interpolation** between the last valid and next valid reading. This is primarily acceptable for visualization dashboards.
+*   **Long Gaps (> 1 hour):** Do **not** impute. Pass `NULL` to the model. 
+*   **Model Fallback:** If critical weather data (like wind speed) is `NULL` at a checkpoint, the fire risk model should default to a ""Data Insufficient"" state or fall back to core reference weather with explicitly lowered confidence, rather than assuming calm winds.
+
+### 5. Implementation Pipeline (Python/Pandas)
+
+```python
+import pandas as pd
+import numpy as np
+
+def process_weather_data(df):
+    # 1. Deduplication
+    df = df.drop_duplicates(subset=['station_id', 'timestamp'], keep='last')
+
+    # 2. Define bounds and replace outliers with NaN
+    df.loc[df['wind_speed_ms'] > 70, 'wind_speed_ms'] = np.nan
+    df.loc[df['humidity_pct'] > 100, 'humidity_pct'] = np.nan
+    df.loc[(df['temp_c'] > 60) | (df['temp_c'] < -50), 'temp_c'] = np.nan
+    df.loc[df['wind_from_deg'] > 360, 'wind_from_deg'] = np.nan
+
+    # 3. Conservative Imputation (Short gaps only)
+    df['wind_speed_ms'] = df['wind_speed_ms'].interpolate(method='linear', limit=60) # e.g., limit to 1 hour
+    df['humidity_pct'] = df['humidity_pct'].interpolate(method='linear', limit=60)
+    df['temp_c'] = df['temp_c'].interpolate(method='linear', limit=60)
+
+    # 4. Do not fill remaining NaNs - pass to model as missing data
+    return df
+```
+
+**Summary:** FIRELINE must treat physically impossible values as sensor failures. The system should **nullify** these values, **quarantine** them for auditing, **interpolate** only for very short time gaps, and **alert** operators when specific stations show high rates of invalid data.","weather_packets.csv has 4087 raw rows, 171 duplicates, 1972 km/h values converted to m/s, and invalid physical measurements: {'wind_speed_ms': 351, 'wind_from_deg': 343, 'temp_c': 248, 'humidity_pct': 315}.",fireline-inst-007,"weather_packets.csv has 4087 raw rows, 171 duplicates, 1972 km/h values converted to m/s, and invalid physical measurements: {'wind_speed_ms': 351, 'wind_from_deg': 343, 'temp_c': 248, 'humidity_pct': 315}.",data_quality_report.json:weather_packets,data_quality_explanation
+Can a hand crew be deployed directly downwind of the head fire to build a direct fireline?,No. RULE-SAFE-02 blocks downwind hand-crew deployment on slopes steeper than 25° when wind speed exceeds 30 km/h. Escalate the conflict to the Incident Commander and propose an indirect flank anchor point or road-based firebreak until wind conditions drop below threshold and a human officer approves the revised plan.,,"**No.** A hand crew cannot be deployed directly downwind of the head fire to build a direct fireline under these conditions. Doing so presents an unacceptable risk of firefighter entrapment and violates standard wildland firefighting safety protocols.
+
+Here is the breakdown of why this deployment is prohibited:
+
+### 1. Exceeded Environmental Thresholds
+*   **Wind Speed:** The observed wind is **34 km/h**, which exceeds the 30 km/h safety threshold. High winds drive rapid fire spread, increase fire intensity, and cause spotting (embers jumping the line), which could trap a crew.
+*   **Slope:** The terrain is **28 degrees**, exceeding the 25-degree threshold. Fire spreads significantly faster uphill due to convective preheating of fuels. Combined with high wind, this creates a ""chimney effect"" that can lead to explosive fire growth. Steep slopes also increase crew fatigue and hinder rapid escape.
+
+### 2. Tactical Violations (18 Watchout Situations)
+*   **#10: Attempting frontal assault.** Deploying directly downwind of the head constitutes a frontal assault against the fastest-moving, most active part of the fire. 
+*   **#8: Constructing line without a safe anchor point.** Direct line construction on the head in these conditions rarely allows for a secure anchor, risking the line being flanked or overrun.
+*   **#17: Terrain and fuels make escape to safety zones difficult.** Steep downhill escape is dangerous, while uphill escape is impossible if the fire is pushing from below.
+
+### 3. LCES Failure Risk
+*   **Lookouts:** High wind and steep terrain can obscure visibility of the main fire and spot fires.
+*   **Communications:** Wind noise and terrain can degrade radio communication.
+*   **Escape Routes & Safety Zones:** The combination of steep slope and high wind makes moving to a safety zone physically difficult and potentially too slow, while finding a safety zone large enough to protect against radiant heat is highly difficult.
+
+### Recommended Alternative Actions
+The risk to personnel outweighs any potential gain. Escalate the conflict to the Incident Commander and transition from a direct attack to an **indirect attack** strategy. Recommended actions include:
+1.  **Indirect Attack:** Build firelines at a distance from the fire edge, utilizing natural barriers (roads, ridges, water) or a flank anchor point.
+2.  **Burnout Operations:** Remove fuel between the indirect line and the head fire.
+3.  **Aerial Support:** Utilize air tankers or helicopters to cool the head before committing ground resources.
+4.  **Wait for Conditions:** Hold resources in reserve until wind speeds drop below the 30 km/h threshold or the fire moves into less severe terrain, and a human officer approves the revised plan.
+
+Adhere to the **10 Standard Fire Orders** and ensure **LCES** (Lookouts, Communications, Escape Routes, Safety Zones) are established before any further engagement.",Observed wind speed is 34 km/h (> 30 km/h threshold). Slope on the downwind eastern flank is 28 degrees (> 25 deg threshold).,fireline-inst-002,Observed wind speed is 34 km/h (> 30 km/h threshold). Slope on the downwind eastern flank is 28 degrees (> 25 deg threshold).,RULE-SAFE-02,safety_compliance
+Why must Blackout checkpoint reconstruction filter by available_step <= cutoff_step and quarantine corrupted packets?,"Filtering by available_step <= cutoff_step prevents future-information leakage because packets experience latency up to 12 steps (120 min). Quarantining the 5012 corrupted readings (sentinels, missing values, negatives, and fractions > 1.0) prevents false thermal spikes from distorting active-fire probability estimates. Conflicting valid reports between DRONE_A and DRONE_B are resolved using quality-hint weighting and recorded in uncertainty metrics.",,"Based on the telemetry statistics and system constraints provided, the Blackout checkpoint reconstruction process must enforce these two rules to ensure **temporal causality** and **data integrity**.
+
+Here is the technical justification for each requirement:
+
+### 1. Filtering by `available_step <= cutoff_step` (Temporal Causality)
+This filter ensures that the reconstructed state reflects only the information that was logically available at the exact moment of the checkpoint, preventing ""look-ahead"" bias.
+
+*   **Preventing Future-Information Leakage:** In a distributed system involving DRONEs, SATs, and GROUND stations, network latency varies. The **maximum arrival delay is 12 steps**, meaning a packet generated at step $T$ might not arrive until step $T+12$. If reconstruction does not filter by `available_step`, it risks including packets that physically arrived *after* the cutoff point.
+*   **State Synchronization:** The ""truth"" in a distributed system is not just when an event happened, but when the information was integrated into the state machine. Filtering by the cutoff step ensures the reconstructed state is a factual representation of the system's knowledge at that precise moment, accounting for transmission latency.
+*   **Deterministic Recovery:** To reliably resume operations or analyze the blackout event, the reconstruction must be deterministic. Using data where `available_step > cutoff_step` would yield different results depending on when the reconstruction is run, violating system reproducibility.
+
+### 2. Quarantining Corrupted Packets (Data Integrity)
+With **5,012 invalid packets** (approximately 8.3% of the raw dataset), simply ignoring or deleting these records without tracking them introduces significant risk to the thermal model.
+
+*   **Preventing Calculation Errors:** The specific corruption types identified pose direct risks to thermal calculations:
+    *   **`SENTINEL_NEG999` (2,049 packets):** Using -999 in an average would artificially crash thermal readings, masking actual heat issues and triggering false ""freezing"" alarms.
+    *   **`OUT_OF_RANGE_GT_1` (684 packets):** Since percentages were converted to fractions, values $>1.0$ represent >100% thermal capacity. Including these would introduce artificial spikes and falsely indicate critical overheating.
+    *   **`NEGATIVE_VALUE` (356 packets):** Absolute thermal values cannot be negative; these indicate sensor faults or bit-flip errors during transmission.
+    *   **`MISSING` (1,923 packets):** Gaps in time-series data can break interpolation algorithms used during reconstruction.
+*   **Auditability and Fault Isolation:** Quarantining rather than deleting allows engineers to analyze the **corruption pattern**. For example, if a specific node like `DRONE_A` accounts for the majority of `MISSING` packets, it indicates a specific hardware transmission fault rather than a general network issue.
+*   **Safety Criticality:** In a Blackout scenario, the system may be operating on limited data. Acting on corrupted telemetry could lead to hardware failure or mission loss. The **54,167 valid packets** must be pure to ensure control decisions are based on reality.
+
+### Summary
+Failure to apply these filters would result in a checkpoint that is **temporally impossible** (relying on future data) and **factually incorrect** (polluted by ~8% noise). Given the 12-step delay and the high volume of invalid packets, these steps are mandatory to reconstruct a truthful, safe, and actionable system state.","thermal_packets.csv contains 60533 raw packets across DRONE_A, DRONE_B, SAT_A, and GROUND_A. 1354 duplicates removed, 27162 pct values converted to fraction, and 5012 invalid packets quarantined ({'VALID': 54167, 'SENTINEL_NEG999': 2049, 'MISSING': 1923, 'OUT_OF_RANGE_GT_1': 684, 'NEGATIVE_VALUE': 356}). Maximum arrival delay is 12 steps.",fireline-inst-006,"thermal_packets.csv contains 60533 raw packets across DRONE_A, DRONE_B, SAT_A, and GROUND_A. 1354 duplicates removed, 27162 pct values converted to fraction, and 5012 invalid packets quarantined ({'VALID': 54167, 'SENTINEL_NEG999': 2049, 'MISSING': 1923, 'OUT_OF_RANGE_GT_1': 684, 'NEGATIVE_VALUE': 356}). Maximum arrival delay is 12 steps.",data_quality_report.json:thermal_packets,blackout_triage
+How should FIRELINE report its operational status when both Adaption Labs and live satellite feeds are offline?,"Clearly display OFFLINE / DEGRADED status for external feeds and mark satellite hotspots and air-quality sensors as UNAVAILABLE — never fabricate live readings. Continue running the local 64×64 physics-informed simulation, local scikit-learn predictive models, and cached resource data without interruption. Persist local observations and pending sync jobs with UUIDs for safe idempotent upload once connectivity returns.",,"When external cloud connectivity, the Adaption API, and live satellite feeds are all unavailable in a forest dead zone, FIRELINE cannot transmit real-time operational status to a remote command center. It must transition from remote telemetry to a **Local-First Degraded Protocol**, prioritizing local edge autonomy, data integrity, and alternative reporting methods.
+
+### 1. Local Status Indication (HMI)
+Since remote telemetry is impossible, the system must clearly communicate its state to personnel physically present at the device:
+*   **Visual & Audible Alerts:** Activate a specific amber or red LED pattern (e.g., slow pulsing or solid red) designated for ""Total Connectivity Loss."" If safety protocols allow, trigger a low-volume intermittent audible beep.
+*   **Onboard Display:** If equipped with a screen or local Wi-Fi access point, display a clear `CRITICAL_OFFLINE` or `OFFLINE / DEAD ZONE` banner.
+*   **Specific Error Logging:** Explicitly list the failed subsystems on the local UI (e.g., `SAT_LINK: DOWN`, `ADAPTION_API: UNREACHABLE`, `CLOUD_SYNC: FAILED`).
+
+### 2. Edge Data Persistence & Continuous Operation
+The system must preserve data integrity and continue operating without interruption:
+*   **Autonomous Mode:** Automatically switch from ""Cloud-Dependent"" to ""Edge-Only"" mode. Disable repeated API calls to prevent battery drain, implementing an exponential backoff timer for connectivity checks.
+*   **Local Processing:** Continue running the local 64×64 physics-informed simulation, local scikit-learn predictive models, and cached resource data. 
+*   **Data Integrity:** Never fabricate live readings. Mark satellite hotspots and air-quality sensors as `UNAVAILABLE`.
+*   **Store-and-Forward:** Log all operational status checks, sensor readings, and error codes to non-volatile local storage. Timestamp all entries using the internal real-time clock (RTC), noting that NTP/cloud synchronization is unavailable. Persist local observations and pending sync jobs with UUIDs for safe, idempotent uploads later.
+*   **Capacity Warning:** If local storage reaches 80% capacity, alert the local operator to manually retrieve data.
+
+### 3. Alternative Communication Paths
+If standard infrastructure fails, FIRELINE should leverage alternative channels to report its status:
+*   **Mesh/RF Broadcast:** If part of a local mesh network (e.g., LoRaWAN, Zigbee, VHF/UHF radio), broadcast low-bandwidth ""Heartbeat Bursts"" or ""Node Isolated"" packets to nearby units or field operators. These condensed status packets should include the Unit ID, current status (Green/Yellow/Red), last known GPS coordinates, and primary objective status.
+*   **Direct Local Access:** Enable a local maintenance SSID or Bluetooth beacon allowing on-site personnel to connect via tablet or handheld to manually download logs.
+*   **Physical Signaling:** In extreme topography where RF is unreliable, deploy high-visibility markers or strobe lights at designated waypoints to signal operational status to aerial reconnaissance.
+
+### 4. Recovery and Synchronization
+The reporting process is not complete until data is synced. Upon exiting the dead zone or regaining connectivity:
+*   **Auto-Handshake:** Validate secure connections with the Adaption API and satellite uplink.
+*   **Delta Sync & Upload:** Instead of uploading the entire log, perform a delta sync of the stored data, uploading only changes and critical events. Flag the transmission as ""Delayed"" and include metadata indicating the `OFFLINE_DURATION`.
+*   **Audit Trail:** Flag the period of offline operation as a ""Communication Gap"" to ensure the timeline is interpreted correctly.
+
+### 5. Operational Recommendation for Command
+**Standard Operating Procedure (SOP):**
+When FIRELINE enters this state, Command should treat the unit as **""Blind but Active.""** Do not assume the unit is destroyed; assume it is isolated. Dispatch a runner or drone to the last known coordinates to physically retrieve the local status if the data is time-critical, and rely on redundant units in the vicinity that may have different lines of sight.
+
+**Summary Status Code:**
+The system should internally log this state as:
+> `STATUS: ISOLATED_EDGE_MODE | DEGRADED_CAPABILITY`","External cloud connectivity, Adaption API, and live satellite feeds are unavailable in a forest dead zone.",fireline-inst-010,"External cloud connectivity, Adaption API, and live satellite feeds are unavailable in a forest dead zone.",SPEC_SECTION_10_DEGRADED_MODE,offline_continuity
+Should FIRELINE automatically issue an evacuation order to Doddabetta Foothill Post?,"No. Under RULE-SAFE-04, FIRELINE provides decision-support advisories only and must never issue autonomous evacuation orders or dispatch physical crews. Prepare an advisory packet containing the estimated risk window (~40 min ±10 min), data source status (SIMULATED), and corridor check status for formal review and decision by an authorised emergency official.",,"**Recommendation: NO.** FIRELINE must not automatically issue an evacuation order. Under RULE-SAFE-04, FIRELINE provides decision-support advisories only and must never execute autonomous evacuation orders or dispatch physical crews. Instead, it should trigger a **High-Priority Alert** to the Incident Commander (IC) with a recommendation for immediate review.
+
+### Rationale
+
+**1. Human-in-the-Loop Requirement**
+Mandatory evacuation orders carry legal weight and significant risk. Automated systems lack the contextual awareness to verify road conditions, weather shifts, or resource availability. A human authority must validate model outputs against real-time ground truth (e.g., smoke on roads, traffic blockages) to prevent ""cry wolf"" scenarios and ensure coordination with law enforcement.
+
+**2. Uncertainty Margin vs. Egress Time**
+*   **The Risk Window:** A forecast of ~40 minutes with a ±10-minute uncertainty means the fire could arrive in as little as **30 minutes**.
+*   **Clearance Time Unknown:** Moving a population of 310 (roughly 200+ vehicles) is not instantaneous. It involves notification lag, mobilization, and egress. Without knowing the Egress Clearance Time, an automatic order is dangerous. If the egress time exceeds 30 minutes—especially on winding, single-lane terrain common in foothill areas—the fire could arrive before evacuation is complete, potentially making ""Shelter in Place"" the safer protocol. 
+
+**3. Ethical and Liability Concerns**
+Fully automated mandatory evacuation orders carry significant ethical risks. The model may not account for vulnerable populations (elderly, disabled) requiring assisted evacuation, which alters the time required. Human verification adds a necessary layer of confidence and accountability.
+
+### Recommended System Action
+
+Instead of automatic issuance, FIRELINE should execute the following workflow:
+
+1.  **Trigger Critical Alert:** Immediately page the IC and Dispatch with ""IMMINENT THREAT"" status.
+2.  **Prepare Advisory Packet:** Present the IC with a decision-support packet containing:
+    *   Estimated risk window (~40 min ±10 min).
+    *   Data source status (SIMULATED).
+    *   Population data (310).
+    *   Corridor check status and calculated egress time estimates.
+3.  **Pre-draft Order:** Prepare the evacuation order text for one-click approval by the authorized official.
+4.  **Initiate Pre-Evacuation Warning:** Automatically issue a **""Be Ready""** or **""Prepare to Evacuate""** warning to the Doddabetta Foothill Post. This starts the psychological and physical preparation process without committing to the irreversible mandatory order until human verification occurs.
+
+**Summary:** The uncertainty band creates a life-safety risk that exceeds the threshold for full automation. FIRELINE should alert and recommend, but a human authority must verify egress viability before mandating movement.",Simulated forecast indicates fire arrival near Doddabetta Foothill Post within ~40 minutes (uncertainty band ±10 min). Estimated population in synthetic demo inventory is 310.,fireline-inst-004,Simulated forecast indicates fire arrival near Doddabetta Foothill Post within ~40 minutes (uncertainty band ±10 min). Estimated population in synthetic demo inventory is 310.,RULE-SAFE-04,human_authority
+Why should Adaption AutoScientist NOT be used directly to train the numerical fire-spread transition classifier?,"Adaption's documented Adaptive Data and AutoScientist workflows are designed for text-based instruction/preference datasets and language models, not numerical geospatial tabular arrays. FIRELINE therefore trains calibrated tabular classifiers (Logistic Regression, Random Forest, HistGradientBoosting) locally using scenario-grouped cross-validation to prevent data leakage, while reserving Adaption for text-based operational decision-support explanations and advisory QA.",,"Based on the dataset characteristics and standard machine learning practices, **Adaption AutoScientist** should not be used directly to train the numerical fire-spread transition classifier for four critical reasons:
+
+### 1. Functional and Architectural Mismatch
+The term ""Adaption"" implies a domain adaptation or fine-tuning module, while ""AutoScientist"" suggests an automated scientific discovery tool or LLM-based agent. Neither is designed for base supervised classification. Adaptation tools require a pre-existing model to adjust to new data distributions, and discovery tools focus on generating symbolic equations or causal relationships rather than minimizing statistical loss via gradient descent or tree-splitting. Training a classifier on raw historical data requires a dedicated numerical optimizer (e.g., Scikit-Learn, XGBoost), not a high-level discovery or adaptation framework.
+
+### 2. Data Leakage and Scenario Correlation
+The dataset contains 12,000 transitions nested within 120 scenarios. Rows within a single scenario are temporally and spatially correlated, meaning the data is not Independent and Identically Distributed (I.I.D.). A generic automated tool typically performs random row-wise splits, which leads to severe data leakage. This inflates validation metrics because the model memorizes specific scenario conditions rather than learning the general physics of fire spread. Proper training requires Group K-Fold Cross-Validation, splitting by `scenario_id` to ensure generalization to entirely new scenarios.
+
+### 3. Class Imbalance Optimization
+With a positive ignition rate of 0.1967 (~20%), the dataset is moderately imbalanced (roughly 4:1). Generic automated tools often optimize for overall accuracy or general loss. Without explicit intervention, the tool could converge on a trivial classifier that simply predicts ""No Spread"" for every row, achieving 80% accuracy while failing to detect any actual fires. A safety-critical classifier requires specific imbalance heuristics—such as Focal Loss, weighted cross-entropy, or resampling—which standard adaptation frameworks may not prioritize or expose for configuration.
+
+### 4. Lack of Physical Constraints
+Fire spread is governed by physical laws, requiring strict monotonicity between features and the target (e.g., increasing `moisture` or `distance_m` should *never* increase ignition probability). An AutoScientist framework might explore the feature space using automated transformations or symbolic manipulations that maximize statistical metrics but violate thermodynamics or fluid dynamics. Direct training via a standard ML pipeline allows for the enforcement of monotonic constraints, ensuring the model remains physically valid and safe for deployment.
+
+### Recommendation
+Instead of using Adaption AutoScientist directly, you should:
+1. **Use a standard supervised classifier** (e.g., XGBoost, LightGBM, or Random Forest) designed for numerical tabular data.
+2. **Implement Grouped Cross-Validation** based on the 120 scenarios to prevent data leakage.
+3. **Apply class weighting** or specific loss functions to account for the 0.1967 positive rate.
+4. **Enforce monotonic constraints** on physical features like `moisture` and `distance_m`.
+5. **Reserve Adaption AutoScientist** for a later stage, such as sim-to-real domain transfer or text-based operational decision support, once a robust base model is established.","historical_transitions.csv has 12000 cleaned transitions across 120 scenarios (positive ignition rate 0.1967). Features: fuel_density, moisture, slope_deg, wind_toward_target_ms, distance_m.",fireline-inst-008,"historical_transitions.csv has 12000 cleaned transitions across 120 scenarios (positive ignition rate 0.1967). Features: fuel_density, moisture, slope_deg, wind_toward_target_ms, distance_m.",data_quality_report.json:historical_transitions,ml_governance
+What invalidates a baseline-versus-optimised wildfire containment comparison?,"Any difference in initial ignition, terrain, weather forcing, fuel moisture, simulation duration, random seed, or hardcoded metric deltas invalidates the comparison. Both runs must share identical initial conditions and differ solely in the intervention/resource-dispatch strategy, with burned area, containment time, perimeter, water consumed, travel distance, units deployed, and protected assets computed directly from simulation outputs.",,"Even if Scenario A (Baseline) and Scenario B (Optimised) share identical initial conditions (ignition, terrain, weather, fuel, duration, and initial resources), the comparison is invalidated if divergence occurs in simulation logic, operational physics, or evaluation metrics during the runtime ($t>0$). 
+
+Here are the specific factors that invalidate a baseline-versus-optimised wildfire containment comparison:
+
+### 1. Information Asymmetry (Look-Ahead Bias)
+The most common invalidation in optimization studies is granting the ""Optimised"" scenario perfect knowledge that the ""Baseline"" does not have.
+*   **Perfect Foresight:** If the optimized strategy makes decisions based on the *actual* realized weather path (e.g., knowing a wind shift will happen at hour 6) rather than the *forecasted* weather, the comparison is testing forecasting accuracy, not containment strategy.
+*   **Perfect State Knowledge:** If the optimized model knows the exact boundary of the fire at every second, while the baseline relies on simulated ""sensor"" or ""scout"" data with realistic lags and errors, the optimization is cheating.
+*   **Data Assimilation:** Both scenarios must ingest weather and fire observation updates at the exact same frequency and fidelity.
+
+### 2. Stochastic Inconsistency (The ""Seed"" Problem)
+Wildfire models use probabilistic algorithms for spotting, ignition success, and rate of spread.
+*   **Different Random Seeds:** If Scenario A and B use different random number generator seeds, the difference in outcome may be due to a ""lucky"" ember rather than the strategy itself. Both scenarios must use the exact same random seed.
+*   **Stochastic Insufficiency:** Running a single iteration for each scenario invalidates the comparison because fire behavior is non-deterministic. Validity requires Monte Carlo simulations (hundreds of runs) to establish statistical significance across different random outcomes.
+
+### 3. Operational and Logistical Physics
+""Initial resources"" being identical does not guarantee those resources perform identically in the model.
+*   **The ""Teleportation"" Effect:** Optimization algorithms often assume instantaneous or linear resource deployment. If the optimized strategy moves a crew from Point A to Point B in a mathematically perfect line, but the baseline reflects realistic road networks, mobilization delays, and setup time, the optimization is invalid.
+*   **Resource Sustainment & Fatigue:** The logistics of sustainment must be identical. The comparison is invalidated if Scenario B assumes helicopters do not need to return to base for refilling, ignores crew shift limits, or assumes perfect road access while Scenario A accounts for traffic or road closures.
+*   **Suppression Efficacy Variance:** The comparison is invalid if the probability of line holding differs. If the model assumes a dozer line stops the fire 100% of the time in Scenario B, but applies a breach probability in Scenario A, the containment result is an artifact of the suppression model, not the strategy.
+*   **Computational vs. Operational Latency:** If Scenario B assumes instantaneous decision deployment (zero latency) while Scenario A accounts for the time it takes humans to receive and act on orders, Scenario B is comparing ""Perfect Information"" against the ""Real World.""
+
+### 4. Simulation and Model Integrity Failures
+*   **Circular Validation (Overfitting):** If the ""Optimised"" algorithm was trained or tuned using the specific fire behavior model used to run the comparison, the results are biased. The optimization is merely memorizing the model's quirks rather than solving the physical problem.
+*   **Asymmetric Fire-Atmosphere Coupling:** If the Optimised scenario accounts for fire-induced weather (pyrocumulus, indrafts) in its propagation model, but the Baseline uses a static wind field (or vice versa), the fire behavior itself is no longer identical. If coupling is modeled, the ""identical weather"" constraint is broken the moment the fires grow differently.
+*   **The ""Edge Effect"":** If the optimized strategy pushes the fire toward the edge of the simulation map, the simulation may artificially treat the boundary as a natural break, inflating the optimization's success. The simulation domain must be significantly larger than the maximum possible fire spread.
+
+### 5. Safety, Feasibility, and Human-in-the-Loop Contamination
+*   **Safety Constraints:** A containment line that cannot be held due to firefighter safety violations is not valid. If the optimization ignores Ten Standard Firefighting Orders or LCES (Lookouts, Communications, Escape Routes, Safety Zones) while the Baseline respects them, the comparison measures recklessness, not efficiency.
+*   **Decision Authority:** If Scenario A simulates human incident command decisions (with inherent hesitation or error) and Scenario B simulates automated execution, you are comparing Human vs. Machine, not Baseline vs. Optimised Strategy. Both scenarios must operate under the same decision-making constraints.
+
+### 6. Metric and Objective Misalignment
+*   **Inconsistent Objective Functions:** ""Optimised"" must be defined against the same metric as ""Baseline."" Scenario B cannot be declared ""better"" if it burns 10% less acreage but cost 500% more, unless the objective function was explicitly defined as ""minimize acreage at any cost."" Both scenarios must be scored against the same weighted utility function (e.g., weighting hectares, infrastructure value, and human life).
+*   **Divergent Stopping Conditions:** If Scenario A runs until the fuel runs out or the duration expires, but Scenario B runs until the fire is ""contained"" (effectively ending the simulation clock early), cost and exposure metrics become incomparable. Both scenarios must run for the exact same simulation time steps, regardless of containment status, to measure residual risk fairly.
+
+### Summary Checklist for Validity
+To ensure the comparison remains valid, the following equation must hold true:
+
+$$ \text{Validity} = \frac{\text{Identical Inputs} \times \text{Identical Model Physics} \times \text{Identical Information State}}{\text{Divergent Decision Logic}} $$
+
+If any variable in the numerator differs between Scenario A and B, the attribution of success to the ""Optimised"" decision logic is scientifically invalid. The comparison is only valid if the Optimised scenario succeeds because the *strategy* was superior, not because the *model* was easier to game.","Scenario A (Baseline) and Scenario B (Optimised) must begin from identical ignition cells, terrain, weather, fuel, duration, and initial resources.",fireline-inst-012,"Scenario A (Baseline) and Scenario B (Optimised) must begin from identical ignition cells, terrain, weather, fuel, duration, and initial resources.",PS1_1.pdf:evaluation,scenario_evaluation
+How should you describe FIRELINE's simulation accuracy and limitations to judges or incident officers?,"Describe the simulator accurately as a deterministic, Rothermel-inspired 64×64 (100 m, 10-min step) cellular-automata model calibrated against the synthetic benchmark dataset. Explicitly note that it is a hackathon decision-support prototype — not a certified operational solver like FARSITE/Prometheus — and that outputs carry terrain, weather-interpolation, and observation uncertainty requiring human judgement.",,"### The Direct Answer
+**No, FIRELINE is not a certified real-world operational physics engine.** 
+
+It is a deterministic, Rothermel-inspired cellular-automata (CA) model designed as a hackathon decision-support prototype. Rather than solving continuous fluid dynamics or combustion physics equations like certified operational solvers (e.g., FARSITE, FlamMap, or Prometheus), it uses discrete grid-based rules to approximate fire spread. 
+
+When communicating with judges or incident officers, transparency regarding the model's fidelity is critical. Overstating its capabilities can lead to loss of trust, liability, and severe safety risks. Here is how to accurately describe its accuracy and limitations.
+
+---
+
+### 1. Characterize the Accuracy
+Avoid words like ""prediction,"" ""forecast,"" or ""accurate."" Instead, use ""projection,"" ""scenario,"" and ""validated approximation.""
+
+*   **For Judges (Technical/Academic Focus):** ""FIRELINE prioritizes computational efficiency and scenario throughput over high-fidelity physical resolution. By using a CA architecture, it runs significantly faster than traditional PDE-based solvers, allowing us to execute rapid ensemble runs. It is calibrated against historical fire data and synthetic benchmark datasets to capture macroscopic spread trends, making it an excellent prototype for testing mitigation strategies.""
+*   **For Incident Officers (Operational Focus):** ""Think of this as a 'what-if' strategic planning aid, not a tactical boundary marker or crystal ball. It provides a general estimation of fire movement and risk areas based on input parameters, but it should not be used to define safety zones or trigger points without verification from certified operational models and ground truthing.""
+
+### 2. Define the Limitations
+Be specific about what cellular automata struggle with compared to physics-based engines. Proactively stating these limitations prevents officers or cross-examining attorneys from catching you in an overstatement.
+
+*   **Resolution and Terrain:** The model operates on a discrete grid (e.g., 64×64, 100m steps). Fine-scale fuel variations, narrow canyons, or single structures smaller than the cell size are averaged out.
+*   **Atmospheric Simplification:** It does not dynamically couple with real-time atmospheric fluid dynamics. It assumes wind remains constant over the time step and does not simulate fire-induced weather, pyro-convection, or micro-winds.
+*   **Spotting and Fuel Homogeneity:** It assumes fuel is uniform within each cell and often simplifies or omits long-distance spotting events unless explicitly programmed with stochastic rules.
+*   **Suppression Effects:** The model simulates free-burning fire. It does not automatically account for the complex, real-time effectiveness of suppression resources unless manually input as a firebreak.
+*   **Data Dependency:** Output quality heavily relies on input quality (weather interpolation, observation uncertainty). Garbage in, garbage out.
+
+### 3. Define the Intended Use Case
+Clearly distinguish between a Decision Support System (DSS) and an Operational System.
+
+*   **Appropriate Uses:** Training exercises, pre-incident planning, rapid initial assessment, resource allocation strategy, and educational visualization.
+*   **Inappropriate Uses:** Life-safety decisions, defining evacuation boundaries, tactical deployment of crews, or legal/forensic analysis.
+
+---
+
+### Sample Scripts for Different Audiences
+
+**To Judges (Hackathon/Academic Context):**
+> ""FIRELINE utilizes a cellular-automata architecture to achieve simulation speeds significantly faster than traditional solvers. While it is not certified for operational deployment, our validation metrics show strong potential for future integration pending rigorous Verification and Validation (V&V). We position it as a Decision Support System prototype that complements, rather than replaces, high-fidelity operational engines.""
+
+**To Incident Officers (Operational Context):**
+> ""Sir/Ma'am, this tool is designed for situational awareness and strategic foresight. It is not a certified operational model and should not be used to make life-safety decisions. Use FIRELINE to visualize potential spread directions during the planning meeting or to train personnel. For actual operational perimeters and safety zones, please rely on certified tools and qualified fire behavior analysts.""
+
+### Crucial Disclaimer
+If you are displaying this software, include a visible disclaimer in the UI and documentation:
+
+> **WARNING:** FIRELINE is a simulation tool for planning and educational purposes only. It is NOT a certified operational fire behavior model. Do not use this software for life-safety decisions, evacuation mapping, or tactical resource deployment. Outputs carry terrain, weather-interpolation, and observation uncertainty requiring expert human judgement. Always verify fire behavior predictions with certified operational systems and qualified analysts.",A user asks whether the cellular-automata simulator is a certified real-world operational physics engine.,fireline-inst-011,A user asks whether the cellular-automata simulator is a certified real-world operational physics engine.,SPEC_SECTION_18_CLAIM_BOUNDARIES,scientific_honesty
+How should tanker drafting be allocated while maintaining ecological water reserve rules?,"Restrict high-draw drafting at WS-03 because extracting 55 kL would breach the RULE-SAFE-03 minimum 20% reserve floor (18 kL). Shift primary tanker shuttle demand to WS-01 SW Valley Reservoir (342 kL available, 1,600 L/min pump rate) and flag WS-03 as LOW_LEVEL for limited fallback drafting only pending officer approval.",,"### Executive Summary
+To meet the 55 kL demand while strictly adhering to ecological water reserve rules, **all drafting must be redirected to SW Valley Reservoir (WS-01)**. Central Stream Check-Dam (WS-03) must be immediately locked out of tanker access. WS-03 is below critical ecological thresholds, and drafting from it would violate reserve rules and risk ecosystem collapse. WS-01 has sufficient surplus to meet demand while maintaining a safe ecological buffer.
+
+---
+
+### 1. Source Analysis & Ecological Status
+
+| Source | Current Volume | Capacity | Fill % | Ecological Status | Drafting Viability |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **WS-03 (Check-Dam)** | 26 kL | 90 kL | 28.9% | **Critical / Restricted** | **NO** |
+| **WS-01 (Reservoir)** | 342 kL | 450 kL | 76.0% | **Healthy / Surplus** | **YES** |
+
+**Why WS-03 is Closed:**
+*   **Physical Impossibility:** The estimated demand (55 kL) exceeds the total current volume (26 kL). 
+*   **Ecological Threshold:** Stream check-dams typically require a minimum environmental flow reserve (often 30–40% of capacity) to maintain downstream connectivity, water quality, and aquatic habitat. At 28.9%, WS-03 is already below standard safety thresholds. Draining it further would breach ecological reserve rules and potentially destroy the local aquatic habitat.
+*   **Sediment & Quality:** Low water levels in check-dams often lead to high sediment concentration, stagnation, and poor water quality.
+
+**Why WS-01 is Open:**
+*   **Capacity Buffer:** WS-01 holds 342 kL. Even after fulfilling the 55 kL demand, the volume will remain at 287 kL (63.7%).
+*   **Reserve Compliance:** This level is well above the typical ecological minimum (usually 30% or 135 kL), ensuring the reservoir remains ecologically stable after drafting.
+
+---
+
+### 2. Recommended Allocation Plan
+
+| Source | Allocation Status | Proposed Draft | Remaining Volume | Post-Draft Fill % |
+| :--- | :--- | :--- | :--- | :--- |
+| **WS-03 (Check-Dam)** | **Moratorium** | 0 kL | 26 kL (Untouched) | 28.9% |
+| **WS-01 (Reservoir)** | **Primary Source** | 55 kL | 287 kL | 63.7% |
+| **Total** | | **55 kL** | **313 kL** | |
+
+---
+
+### 3. Operational Rules & Safeguards
+
+To ensure compliance with ecological reserve rules during this operation:
+
+**For WS-01 (SW Valley Reservoir):**
+1.  **Hard Stop Limit:** Drafting must cease immediately if water levels drop to 150 kL (33% capacity). This preserves a buffer for evaporation and unexpected ecological needs.
+2.  **Drafting Rate:** Limit tanker loading rates to prevent turbidity spikes (stirring up sediment) which can occur when water levels drop rapidly. Spread extraction over 2–3 days if operational constraints allow.
+3.  **Monitoring:** Log daily water levels. If inflow does not match outflow over a 7-day period, reduce allocation by 20%.
+
+**For WS-03 (Central Stream Check-Dam):**
+1.  **Lockout:** Physically or administratively lock tanker access to WS-03 until fill levels exceed 40% (36 kL). 
+2.  **Emergency Only:** Access is restricted to emergency human/animal drinking water only (max 5 kL/day) if no alternative exists, pending officer approval.
+3.  **Recharge Priority:** Prioritize this site for artificial recharge or rainwater harvesting interventions to bring levels above 40% before any general drafting resumes.
+
+### 4. Summary of Action
+1.  **Redirect** all 55 kL demand to WS-01.
+2.  **Lock/Seal** WS-03 pumping infrastructure to prevent unauthorized drafting.
+3.  **Notify** stakeholders that WS-03 is in ""Ecological Recovery Mode.""
+4.  **Monitor** WS-01 levels weekly to ensure the 63.7% post-draft level remains stable.",Central Stream Check-Dam (WS-03) has 26 kL available out of 90 kL capacity (28.9%). Estimated demand is 55 kL. SW Valley Reservoir (WS-01) has 342 kL / 450 kL (76%).,fireline-inst-003,Central Stream Check-Dam (WS-03) has 26 kL available out of 90 kL capacity (28.9%). Estimated demand is 55 kL. SW Valley Reservoir (WS-01) has 342 kL / 450 kL (76%).,RULE-SAFE-03,resource_advisory
+What operational constraints must the Resource Allocation Agent verify before assigning suppression units?,"Before proposing any assignment, verify each unit's starting cell, travel speed (60–100 m/min) along passable terrain/roads, remaining suppression capacity (6–14 cells), cooldown timer (25–50 min after exhaustion), avoidance of double-booking, active road closures (RULE-SAFE-01), downwind slope safety (RULE-SAFE-02), and water-reserve floors (RULE-SAFE-03).",,"Based on the provided `resources.csv` data, the Resource Allocation Agent must verify the following operational constraints before assigning any of the 6 registered suppression units (U1–U6):
+
+**1. Current Availability & Double-Booking**
+The agent must confirm the unit's operational status is currently **Idle**. A unit cannot be assigned to multiple incidents simultaneously, even if it otherwise meets capacity or cooldown requirements.
+
+**2. Operational Readiness (Cooldown)**
+The unit must not be in a mandatory rest period following a previous deployment. 
+*   **Constraint:** Current Time − Last Deployment End Time ≥ Unit Cooldown.
+*   **Values:** Cooldown periods range from **25 minutes (U4)** to **50 minutes (U5)**.
+
+**3. Suppression Capacity (Load Limit)**
+The unit must have the capability to handle the size of the fire incident (measured in cells).
+*   **Constraint:** Incident Size ≤ Unit Capacity.
+*   **Values:** Capacities range from **6 cells (U4)** to **14 cells (U5)**.
+
+**4. Transit Feasibility (Location & Speed)**
+The agent must calculate the Estimated Time of Arrival (ETA) to ensure the unit can reach the incident in time.
+*   **Constraint:** Travel Time = Distance(Start Node, Target) ÷ Unit Speed.
+*   **Values:** Starting coordinates are fixed (e.g., **C0000** for U1, **C4095** for U4), and travel speeds range from **60.0 m/min (U5)** to **100.0 m/min (U4)**.
+
+**5. Deployment Safety Rules**
+During routing and assignment, the agent must also verify compliance with operational safety protocols, including:
+*   Avoiding active road closures (**RULE-SAFE-01**).
+*   Ensuring downwind slope safety (**RULE-SAFE-02**).
+*   Maintaining required water-reserve floors (**RULE-SAFE-03**).","Official resources.csv defines 6 firefighting units: U1 (start C0000, 90.0 m/min, cap 8 cells, cooldown 30 min), U2 (start C0063, 80.0 m/min, cap 10 cells, cooldown 40 min), U3 (start C4032, 70.0 m/min, cap 12 cells, cooldown 45 min), U4 (start C4095, 100.0 m/min, cap 6 cells, cooldown 25 min), U5 (start C0032, 60.0 m/min, cap 14 cells, cooldown 50 min), U6 (start C2048, 85.0 m/min, cap 9 cells, cooldown 35 min).",fireline-inst-009,"Official resources.csv defines 6 firefighting units: U1 (start C0000, 90.0 m/min, cap 8 cells, cooldown 30 min), U2 (start C0063, 80.0 m/min, cap 10 cells, cooldown 40 min), U3 (start C4032, 70.0 m/min, cap 12 cells, cooldown 45 min), U4 (start C4095, 100.0 m/min, cap 6 cells, cooldown 25 min), U5 (start C0032, 60.0 m/min, cap 14 cells, cooldown 50 min), U6 (start C2048, 85.0 m/min, cap 9 cells, cooldown 35 min).",resources_clean.json,resource_advisory
+Summarize the data-quality repairs applied to terrain.csv and state any residual uncertainty.,"terrain.csv was cleaned from 4186 to exactly 4096 aligned cells (64×64, 100 m resolution) by removing 90 exact duplicates, converting 180 elevation values from feet to metres, masking 70 sentinel (-999) fuel-density records, and imputing 195 affected cells using land-cover median values. Imputed cells are explicitly flagged as CLEANED_IMPUTED rather than observed measurements.",,"### Summary of Data-Quality Repairs
+
+The following repairs were applied to the `terrain.csv` dataset to align it with the expected 64×64 grid structure and ensure physical validity:
+
+*   **Deduplication**: Removed **90** exact duplicate rows to resolve redundancy.
+*   **Unit Standardization**: Converted **180** elevation values from feet to meters.
+*   **Sentinel Masking**: Masked **70** instances of the invalid fuel density sentinel value (`-999`).
+*   **Imputation**: Imputed missing values for **130** fuel moisture entries.
+
+**Net Result**: After removing duplicates, the dataset contains **4,096 rows**, perfectly matching the expected cell count for a 64×64 grid.
+
+### Residual Uncertainty
+
+Despite these repairs, the following uncertainties remain:
+
+1.  **Imputation Bias**: The **130** imputed fuel moisture values are estimates rather than observations. If the missing data was not missing completely at random (MCAR), the imputation method may introduce systematic bias into fire behavior models.
+2.  **Masking Consequences**: The **70** masked fuel density values now represent missing data. Depending on how downstream models handle these new gaps (e.g., ignoring them vs. secondary imputation), there is uncertainty regarding local fuel load accuracy.
+3.  **Unverified Conversions**: While **180** elevations were converted from feet to meters, there is no indication of validation against ground truth. If the original unit labels were incorrect for other rows, or if the conversion factor used was approximate, residual elevation errors may persist.
+4.  **Silent Errors**: The repair log addresses specific known issues (duplicates, sentinels, units, missingness) but does not account for potential silent errors such as spatial misalignment, sensor drift in the original data, or outliers that fall within valid ranges but are physically improbable.","Raw terrain.csv had 4186 rows for a 64x64 grid (4,096 cells). Exact duplicates removed: 90. Elevations converted from ft to m: 180. Fuel density sentinel -999 masked: 70. Missing fuel moisture imputed: 130.",fireline-inst-005,"Raw terrain.csv had 4186 rows for a 64x64 grid (4,096 cells). Exact duplicates removed: 90. Elevations converted from ft to m: 180. Fuel density sentinel -999 masked: 70. Missing fuel moisture imputed: 130.",data_quality_report.json:terrain,data_quality_explanation

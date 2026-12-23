@@ -7,6 +7,7 @@ import {
 } from '../types/fireline'
 import { GRID_SIZE } from './landscape'
 import { advanceSimulationStep, createInitialSimulation } from './simulator'
+import processedResources from '../data/processedResources.json'
 
 export const DEMO_SCENARIOS: SimulationScenario[] = [
   {
@@ -159,13 +160,22 @@ export function runScenarioComparison(
   const baseProtPct = Number(((baseProtected / totalAssets) * 100).toFixed(1))
   const optProtPct = Number(((optProtected / totalAssets) * 100).toFixed(1))
 
-  // Resource metrics computed deterministically from suppressed cells and fleet baseline
-  const baseResources = 2
-  const optResources = 6
-  const baseWater = Number((baseFinal.burnedAreaHa * 0.25).toFixed(1))
-  const optWater = Number((optFinal.containedCells * 1.45 + 18).toFixed(1))
-  const baseTravel = 14.2
-  const optTravel = Number((14.2 + optResources * 6.4).toFixed(1))
+  // Compute resource metrics deterministically from core_reference/resources.csv & actual cells contained
+  const fleet = (processedResources as { units: Array<{ startRow: number; startCol: number; capacityCells: number }> }).units
+  const baseResources = 0
+  const optResources = fleet.length
+  const baseWater = 0
+  // Planning estimate: 1.8 kL per contained 100m x 100m cell
+  const optWater = Number((optFinal.containedCells * 1.8).toFixed(1))
+  const baseTravel = 0
+  const optTravel = Number(
+    fleet
+      .reduce(
+        (sum, u) => sum + Math.hypot(u.startRow - scenario.ignitionRow, u.startCol - scenario.ignitionCol) * 0.1,
+        0
+      )
+      .toFixed(1)
+  )
 
   const reductionPct =
     baseFinal.burnedAreaHa > 0
