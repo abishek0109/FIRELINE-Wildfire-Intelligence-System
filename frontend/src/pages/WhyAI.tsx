@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxi
 import { CheckCircle2, Cpu, Info, Layers, RefreshCw } from 'lucide-react'
 import { useFireline } from '../store/FirelineContext'
 import { fetchAllAssessments, fetchEnginesOverview, fetchMlMetrics } from '../services/api'
+import cachedWhyAi from '../data/cachedWhyAiSnapshot.json'
 import {
   ActionButton,
   DataHonestyBanner,
@@ -13,9 +14,10 @@ import {
 
 export function WhyAI() {
   const { settings, isOffline } = useFireline()
-  const [ml, setMl] = useState<any>(null)
-  const [assessments, setAssessments] = useState<any[]>([])
-  const [engines, setEngines] = useState<any>(null)
+  const [ml, setMl] = useState<any>(cachedWhyAi.ml)
+  const [assessments, setAssessments] = useState<any[]>(cachedWhyAi.assessments)
+  const [engines, setEngines] = useState<any>(cachedWhyAi.engines)
+  const [usingCache, setUsingCache] = useState<boolean>(true)
   const [loading, setLoading] = useState(false)
 
   const load = async () => {
@@ -25,14 +27,29 @@ export function WhyAI() {
       fetchAllAssessments(settings.apiBaseUrl),
       fetchEnginesOverview(settings.apiBaseUrl),
     ])
-    setMl(m)
-    setAssessments(a?.assessments ?? [])
-    setEngines(e)
+    if (m || a?.assessments?.length || e) {
+      setMl(m ?? cachedWhyAi.ml)
+      setAssessments(a?.assessments?.length ? a.assessments : cachedWhyAi.assessments)
+      setEngines(e ?? cachedWhyAi.engines)
+      setUsingCache(false)
+    } else {
+      setMl(cachedWhyAi.ml)
+      setAssessments(cachedWhyAi.assessments)
+      setEngines(cachedWhyAi.engines)
+      setUsingCache(true)
+    }
     setLoading(false)
   }
 
   useEffect(() => {
-    if (!isOffline) load()
+    if (!isOffline) {
+      load()
+    } else {
+      setMl(cachedWhyAi.ml)
+      setAssessments(cachedWhyAi.assessments)
+      setEngines(cachedWhyAi.engines)
+      setUsingCache(true)
+    }
   }, [isOffline])
 
   const selectedMetrics = ml?.models?.[ml.selectedBaseModel]?.testMetricsDefault
@@ -57,7 +74,7 @@ export function WhyAI() {
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <MetricCard label="Selected local ML" value={ml ? 'LogReg Cal.' : 'Offline'} sublabel={ml?.selectedModel ?? 'Connect backend'} icon={<Cpu className="h-5 w-5" />} accent="emerald" />
+        <MetricCard label="Selected local ML" value={ml ? 'LogReg Cal.' : 'Offline'} sublabel={usingCache ? `${ml?.selectedModel ?? ''} (cached)` : (ml?.selectedModel ?? 'Live API')} icon={<Cpu className="h-5 w-5" />} accent="emerald" />
         <MetricCard label="Holdout ROC-AUC" value={selectedMetrics?.rocAuc ?? '—'} sublabel="Scenarios 100–119 holdout" icon={<CheckCircle2 className="h-5 w-5" />} accent="cyan" />
         <MetricCard label="Holdout PR-AUC" value={selectedMetrics?.prAuc ?? '—'} sublabel={`Brier ${selectedMetrics?.brierScore ?? '—'}`} icon={<Info className="h-5 w-5" />} accent="orange" />
         <MetricCard label="Assessments A1–A7" value={`${assessments.length || 0}/7`} sublabel="Analytical services" icon={<Layers className="h-5 w-5" />} accent="emerald" />

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react'
 import { CheckCircle2, EyeOff, Radio, RefreshCw, Wind } from 'lucide-react'
 import { useFireline } from '../store/FirelineContext'
 import { fetchBlackoutSummary } from '../services/api'
+import cachedBlackoutSummary from '../data/cachedBlackoutSummary.json'
 import {
   ActionButton,
   DataHonestyBanner,
@@ -13,18 +14,30 @@ import {
 
 export function BlackoutIntel() {
   const { settings, isOffline } = useFireline()
-  const [summary, setSummary] = useState<any>(null)
+  const [summary, setSummary] = useState<any>(cachedBlackoutSummary)
+  const [usingCache, setUsingCache] = useState<boolean>(true)
   const [loading, setLoading] = useState(false)
 
   const load = async () => {
     setLoading(true)
     const data = await fetchBlackoutSummary(settings.apiBaseUrl)
-    setSummary(data)
+    if (data) {
+      setSummary(data)
+      setUsingCache(false)
+    } else {
+      setSummary(cachedBlackoutSummary)
+      setUsingCache(true)
+    }
     setLoading(false)
   }
 
   useEffect(() => {
-    if (!isOffline) load()
+    if (!isOffline) {
+      load()
+    } else {
+      setSummary(cachedBlackoutSummary)
+      setUsingCache(true)
+    }
   }, [isOffline])
 
   const agg = summary?.cal01AggregateMetrics ?? {}
@@ -82,7 +95,11 @@ export function BlackoutIntel() {
 
       <Panel
         title="Checkpoint Assimilation & Forecast Summary"
-        subtitle={summary?.method ?? 'Connect to local FastAPI backend (toggle off Force Offline Mode in System Settings) to inspect full live metrics'}
+        subtitle={
+          usingCache
+            ? `${summary?.method ?? 'Causal Bayesian fusion'} · Showing verified cached snapshot (offline/static safe)`
+            : `${summary?.method ?? 'Causal Bayesian fusion'} · Live FastAPI backend`
+        }
       >
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs">

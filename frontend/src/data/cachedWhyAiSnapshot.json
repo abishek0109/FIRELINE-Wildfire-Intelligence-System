@@ -1,0 +1,1056 @@
+{
+  "ml": {
+    "trainedAt": "2026-12-23T08:39:26.602102+00:00",
+    "dataset": "data/processed/historical_transitions_clean.csv",
+    "splitStrategy": "Scenario-grouped (train: 0-79, val: 80-99, test: 100-119) + 5-fold GroupKFold CV",
+    "selectedModel": "logistic_regression_calibrated",
+    "selectedBaseModel": "logistic_regression",
+    "calibratedTestMetrics": {
+      "threshold": 0.3,
+      "precision": 0.4821,
+      "recall": 0.6189,
+      "f1": 0.542,
+      "rocAuc": 0.824,
+      "prAuc": 0.54,
+      "brierScore": 0.1119,
+      "logLoss": 0.3592,
+      "calibrationCurve": [
+        {
+          "meanPredicted": 0.0105,
+          "fractionPositive": 0.0041
+        },
+        {
+          "meanPredicted": 0.0286,
+          "fractionPositive": 0.0328
+        },
+        {
+          "meanPredicted": 0.0508,
+          "fractionPositive": 0.0738
+        },
+        {
+          "meanPredicted": 0.0852,
+          "fractionPositive": 0.0902
+        },
+        {
+          "meanPredicted": 0.1394,
+          "fractionPositive": 0.1311
+        },
+        {
+          "meanPredicted": 0.2196,
+          "fractionPositive": 0.1844
+        },
+        {
+          "meanPredicted": 0.3553,
+          "fractionPositive": 0.3361
+        },
+        {
+          "meanPredicted": 0.6181,
+          "fractionPositive": 0.5779
+        }
+      ]
+    },
+    "rowCounts": {
+      "train": 8012,
+      "val": 2035,
+      "test": 1953
+    },
+    "featureImportance": [
+      {
+        "feature": "wind_toward_target_ms",
+        "importance": 0.10243,
+        "std": 0.00701
+      },
+      {
+        "feature": "fuel_density",
+        "importance": 0.10091,
+        "std": 0.00919
+      },
+      {
+        "feature": "slope_deg",
+        "importance": 0.08615,
+        "std": 0.00871
+      },
+      {
+        "feature": "moisture",
+        "importance": 0.06039,
+        "std": 0.0054
+      },
+      {
+        "feature": "wind_pos_ms",
+        "importance": 0.00207,
+        "std": 0.00089
+      },
+      {
+        "feature": "dry_fuel_index",
+        "importance": 3e-05,
+        "std": 0.00032
+      },
+      {
+        "feature": "uphill_slope_deg",
+        "importance": -0.00031,
+        "std": 0.00019
+      },
+      {
+        "feature": "distance_m",
+        "importance": -0.00134,
+        "std": 0.00099
+      },
+      {
+        "feature": "is_diagonal",
+        "importance": -0.00134,
+        "std": 0.00099
+      }
+    ],
+    "models": {
+      "logistic_regression": {
+        "cvRocAucMean": 0.8327,
+        "testMetricsDefault": {
+          "threshold": 0.5,
+          "precision": 0.6175,
+          "recall": 0.384,
+          "f1": 0.4735,
+          "rocAuc": 0.824,
+          "prAuc": 0.54,
+          "brierScore": 0.1122,
+          "logLoss": 0.36,
+          "calibrationCurve": [
+            {
+              "meanPredicted": 0.0117,
+              "fractionPositive": 0.0041
+            },
+            {
+              "meanPredicted": 0.0313,
+              "fractionPositive": 0.0328
+            },
+            {
+              "meanPredicted": 0.0553,
+              "fractionPositive": 0.0738
+            },
+            {
+              "meanPredicted": 0.0918,
+              "fractionPositive": 0.0902
+            },
+            {
+              "meanPredicted": 0.1486,
+              "fractionPositive": 0.1311
+            },
+            {
+              "meanPredicted": 0.2315,
+              "fractionPositive": 0.1844
+            },
+            {
+              "meanPredicted": 0.3692,
+              "fractionPositive": 0.3361
+            },
+            {
+              "meanPredicted": 0.6288,
+              "fractionPositive": 0.5779
+            }
+          ]
+        }
+      }
+    }
+  },
+  "assessments": [
+    {
+      "id": "A1",
+      "name": "Data Quality & Input Reliability Assessment",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:17.380859+00:00",
+      "inputs": [
+        "PS1_THE_BLACKOUT_Wind_Shift_Datasets/* (immutable raw CSVs)"
+      ],
+      "method": "Schema checks, exact/ID deduplication, unit standardization (ft\u2192m, km/h\u2192m/s, pct\u2192fraction), sentinel (-999) masking, physical bounds quarantine, SHA-256 provenance hashing.",
+      "outputs": {
+        "complete64x64Grid": true,
+        "terrainCompletenessBeforeImputationPct": 95.24,
+        "duplicatesRemovedTotal": 1770,
+        "thermalValidPacketRatePct": 91.53,
+        "thermalQuarantinedCount": 5012,
+        "weatherInvalidFieldCounts": {
+          "wind_speed_ms": 351,
+          "wind_from_deg": 343,
+          "temp_c": 248,
+          "humidity_pct": 315
+        },
+        "overallStatus": "VALIDATED_WITH_IMPUTATIONS"
+      },
+      "explanation": "Cleaned 6 datasets, removed 1770 exact duplicates, achieved exact 64\u00d764 alignment, and quarantined 5012 invalid thermal packets.",
+      "dataSource": "data/processed/data_quality_report.json",
+      "limitations": [
+        "Imputed terrain cells (195/4096) carry higher uncertainty and are flagged CLEANED_IMPUTED.",
+        "No live satellite or PM2.5 feeds available in offline benchmark mode."
+      ]
+    },
+    {
+      "id": "A2",
+      "name": "Ignition Risk & Landscape Vulnerability Assessment",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:17.380859+00:00",
+      "inputs": [
+        "terrain_64x64.json",
+        "spread_transition_model.joblib (reference 5 m/s wind)"
+      ],
+      "method": "Calibrated local ML transition classifier evaluated across all 4,096 cells; separates ignition probability from downstream asset exposure.",
+      "outputs": {
+        "modelName": "logistic_regression_calibrated",
+        "meanRisk": 0.381,
+        "p90Risk": 0.6848,
+        "maxRisk": 0.8926,
+        "highRiskCellCount": 2149,
+        "topRiskCells": [
+          {
+            "cellId": "C1781",
+            "row": 27,
+            "col": 53,
+            "ignitionProb": 0.8926
+          },
+          {
+            "cellId": "C0751",
+            "row": 11,
+            "col": 47,
+            "ignitionProb": 0.8746
+          },
+          {
+            "cellId": "C1393",
+            "row": 21,
+            "col": 49,
+            "ignitionProb": 0.8701
+          },
+          {
+            "cellId": "C0601",
+            "row": 9,
+            "col": 25,
+            "ignitionProb": 0.8612
+          },
+          {
+            "cellId": "C3783",
+            "row": 59,
+            "col": 7,
+            "ignitionProb": 0.8596
+          },
+          {
+            "cellId": "C3185",
+            "row": 49,
+            "col": 49,
+            "ignitionProb": 0.8576
+          },
+          {
+            "cellId": "C1851",
+            "row": 28,
+            "col": 59,
+            "ignitionProb": 0.8574
+          },
+          {
+            "cellId": "C1505",
+            "row": 23,
+            "col": 33,
+            "ignitionProb": 0.8568
+          }
+        ]
+      },
+      "explanation": "Identified 2149 elevated-risk cells (p >= 0.35) under reference 5 m/s wind using logistic_regression_calibrated.",
+      "dataSource": "backend/models/terrain_ignition_risk_64x64.json",
+      "limitations": [
+        "Assumes uniform reference wind of 5 m/s for static ranking; actual risk fluctuates with dynamic wind shifts.",
+        "Benchmark lacks real historical ignition-cause labels (e.g., lightning vs human activity)."
+      ]
+    },
+    {
+      "id": "A3",
+      "name": "Fire Propagation & Arrival Assessment",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:17.450410+00:00",
+      "inputs": {
+        "ignitionCell": {
+          "row": 31,
+          "col": 31,
+          "cellId": "C2015"
+        },
+        "steps": 6,
+        "windSpeedKmh": 22.0,
+        "windDirDeg": 68.0,
+        "moisturePct": 22.0
+      },
+      "method": "ML-Coupled Physics-Informed Cellular Automata (64\u00d764)",
+      "outputs": {
+        "horizonMin": 60,
+        "finalMetrics": {
+          "step": 6,
+          "elapsedMin": 60,
+          "activeCells": 19,
+          "burnedCells": 3,
+          "containedCells": 0,
+          "totalAffectedCells": 22,
+          "burnedAreaHa": 22.0,
+          "perimeterKm": 3.8
+        },
+        "timeline": [
+          {
+            "step": 0,
+            "elapsedMin": 0,
+            "activeCells": 1,
+            "burnedCells": 0,
+            "containedCells": 0,
+            "totalAffectedCells": 1,
+            "burnedAreaHa": 1.0,
+            "perimeterKm": 0.4
+          },
+          {
+            "step": 1,
+            "elapsedMin": 10,
+            "activeCells": 2,
+            "burnedCells": 0,
+            "containedCells": 0,
+            "totalAffectedCells": 2,
+            "burnedAreaHa": 2.0,
+            "perimeterKm": 0.8
+          },
+          {
+            "step": 2,
+            "elapsedMin": 20,
+            "activeCells": 4,
+            "burnedCells": 0,
+            "containedCells": 0,
+            "totalAffectedCells": 4,
+            "burnedAreaHa": 4.0,
+            "perimeterKm": 1.2
+          },
+          {
+            "step": 3,
+            "elapsedMin": 30,
+            "activeCells": 7,
+            "burnedCells": 0,
+            "containedCells": 0,
+            "totalAffectedCells": 7,
+            "burnedAreaHa": 7.0,
+            "perimeterKm": 1.4
+          },
+          {
+            "step": 4,
+            "elapsedMin": 40,
+            "activeCells": 11,
+            "burnedCells": 1,
+            "containedCells": 0,
+            "totalAffectedCells": 12,
+            "burnedAreaHa": 12.0,
+            "perimeterKm": 2.6
+          },
+          {
+            "step": 5,
+            "elapsedMin": 50,
+            "activeCells": 14,
+            "burnedCells": 1,
+            "containedCells": 0,
+            "totalAffectedCells": 15,
+            "burnedAreaHa": 15.0,
+            "perimeterKm": 3.0
+          },
+          {
+            "step": 6,
+            "elapsedMin": 60,
+            "activeCells": 19,
+            "burnedCells": 3,
+            "containedCells": 0,
+            "totalAffectedCells": 22,
+            "burnedAreaHa": 22.0,
+            "perimeterKm": 3.8
+          }
+        ],
+        "containmentTimeMin": null
+      },
+      "explanation": "Over +60 min, projected affected area reaches 22.0 ha with perimeter 3.8 km.",
+      "dataSource": "backend/app/simulation.py + terrain_64x64.json + spread_transition_model.joblib",
+      "limitations": [
+        "Grid resolution: 64 \u00d7 64 cells at 100 m \u00d7 100 m (1 ha/cell), 10-minute discrete time step.",
+        "Rock outcrops and zero-fuel cells act as impassable barriers.",
+        "Pairwise neighbor spread probabilities derived from local ML classifier (when enabled) trained on scenario-grouped historical_transitions.csv.",
+        "Not a certified operational physics engine (no spotting, crown-fire transition, or 3D plume coupling)."
+      ]
+    },
+    {
+      "id": "A4",
+      "name": "Uncertainty & Confidence Assessment",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:17.450410+00:00",
+      "inputs": [
+        "data_quality_report.json",
+        "spread_model_metrics.json",
+        "blackout_summary.json"
+      ],
+      "method": "Synthesizes imputation coverage, packet quarantine/conflict rates, holdout Brier calibration error, and Blackout observability gaps.",
+      "outputs": {
+        "imputedTerrainCells": 195,
+        "quarantinedThermalPackets": 5012,
+        "holdoutRocAuc": 0.824,
+        "holdoutPrAuc": 0.54,
+        "holdoutBrierScore": 0.1122,
+        "blackoutCal01New6MeanBrier": 0.09962,
+        "unavailableLiveFeeds": [
+          "FIRMS/ISRO satellite hotspots",
+          "PM2.5/smoke sensors",
+          "Real radio/AVL telemetry"
+        ],
+        "overallConfidenceTier": "MODERATE_CALIBRATED_SYNTHETIC"
+      },
+      "explanation": "Local ML holdout ROC-AUC is 0.824 (Brier 0.1122); 195 terrain cells are imputed and 5012 thermal packets were quarantined due to sensor corruption.",
+      "dataSource": "Combined A1, ML validation & Blackout CAL01 artifacts",
+      "limitations": [
+        "High confidence on synthetic benchmark does not guarantee identical real-world transfer accuracy.",
+        "Missing live weather/satellite feeds reduce operational situational certainty."
+      ]
+    },
+    {
+      "id": "A5",
+      "name": "Intervention Strategy Assessment (Firewall Test)",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:17.564660+00:00",
+      "inputs": {
+        "ignition": [
+          31,
+          31
+        ],
+        "windSpeedKmh": 22.0,
+        "windDirDeg": 68.0,
+        "firebreakCellsCount": 9
+      },
+      "method": "Counterfactual FireTwin test comparing zero firebreak vs perpendicular downwind fuel-break line (identical seed & forcing).",
+      "outputs": {
+        "baselineAreaHa": 77.0,
+        "withFirebreakAreaHa": 68.0,
+        "areaSavedHa": 9.0,
+        "areaReductionPct": 11.7,
+        "firebreakCells": [
+          {
+            "row": 28,
+            "col": 35,
+            "cellId": "C1827"
+          },
+          {
+            "row": 29,
+            "col": 35,
+            "cellId": "C1891"
+          },
+          {
+            "row": 30,
+            "col": 35,
+            "cellId": "C1955"
+          },
+          {
+            "row": 31,
+            "col": 34,
+            "cellId": "C2018"
+          },
+          {
+            "row": 32,
+            "col": 34,
+            "cellId": "C2082"
+          },
+          {
+            "row": 33,
+            "col": 34,
+            "cellId": "C2146"
+          },
+          {
+            "row": 34,
+            "col": 33,
+            "cellId": "C2209"
+          },
+          {
+            "row": 35,
+            "col": 33,
+            "cellId": "C2273"
+          },
+          {
+            "row": 36,
+            "col": 33,
+            "cellId": "C2337"
+          }
+        ],
+        "feasibility": "REQUIRES_FIELD_ACCESS_AND_SAFETY_REVIEW"
+      },
+      "explanation": "A 9-cell (900 m max) perpendicular downwind firebreak reduces simulated 100-min burn area from 77.0 ha to 68.0 ha (11.7% reduction).",
+      "dataSource": "backend/app/simulation.py (counterfactual seed=42)",
+      "limitations": [
+        "Assumes firebreak is constructed instantly before flame arrival (no crew build-time delay modelled).",
+        "Does not model ember spotting across the break."
+      ]
+    },
+    {
+      "id": "A6",
+      "name": "Resource Optimisation Assessment",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:18.013297+00:00",
+      "inputs": {
+        "units": 6,
+        "targets": 6,
+        "source": "core_reference/resources.csv"
+      },
+      "method": "SciPy linear_sum_assignment (Hungarian) + Terrain-weighted Dijkstra",
+      "outputs": {
+        "assignments": [
+          {
+            "unitId": "U1",
+            "startCell": "C0000",
+            "startRow": 0,
+            "startCol": 0,
+            "targetRow": 32,
+            "targetCol": 33,
+            "targetCell": "C2081",
+            "distanceM": 4684.1,
+            "distanceKm": 4.68,
+            "etaMin": 52.0,
+            "arrivalStep": 6,
+            "capacityCells": 8,
+            "cooldownMin": 30,
+            "cooldownSteps": 3,
+            "pathLengthCells": 35,
+            "pathWaypoints": [
+              [
+                0,
+                0
+              ],
+              [
+                3,
+                3
+              ],
+              [
+                5,
+                6
+              ],
+              [
+                8,
+                9
+              ],
+              [
+                11,
+                12
+              ],
+              [
+                14,
+                15
+              ],
+              [
+                17,
+                18
+              ],
+              [
+                20,
+                20
+              ],
+              [
+                23,
+                23
+              ],
+              [
+                26,
+                26
+              ],
+              [
+                28,
+                29
+              ],
+              [
+                31,
+                32
+              ]
+            ],
+            "rationale": "Optimal ETA (52.0 min) for fuel=0.12 target; respects rock/closure constraints."
+          },
+          {
+            "unitId": "U2",
+            "startCell": "C0063",
+            "startRow": 0,
+            "startCol": 63,
+            "targetRow": 31,
+            "targetCol": 33,
+            "targetCell": "C2017",
+            "distanceM": 4342.6,
+            "distanceKm": 4.34,
+            "etaMin": 54.3,
+            "arrivalStep": 6,
+            "capacityCells": 10,
+            "cooldownMin": 40,
+            "cooldownSteps": 4,
+            "pathLengthCells": 32,
+            "pathWaypoints": [
+              [
+                0,
+                63
+              ],
+              [
+                3,
+                60
+              ],
+              [
+                6,
+                58
+              ],
+              [
+                9,
+                55
+              ],
+              [
+                12,
+                52
+              ],
+              [
+                15,
+                49
+              ],
+              [
+                18,
+                46
+              ],
+              [
+                21,
+                43
+              ],
+              [
+                24,
+                40
+              ],
+              [
+                27,
+                37
+              ],
+              [
+                30,
+                34
+              ]
+            ],
+            "rationale": "Optimal ETA (54.3 min) for fuel=0.86 target; respects rock/closure constraints."
+          },
+          {
+            "unitId": "U3",
+            "startCell": "C4032",
+            "startRow": 63,
+            "startCol": 0,
+            "targetRow": 33,
+            "targetCol": 31,
+            "targetCell": "C2143",
+            "distanceM": 4342.6,
+            "distanceKm": 4.34,
+            "etaMin": 62.0,
+            "arrivalStep": 7,
+            "capacityCells": 12,
+            "cooldownMin": 45,
+            "cooldownSteps": 5,
+            "pathLengthCells": 32,
+            "pathWaypoints": [
+              [
+                63,
+                0
+              ],
+              [
+                60,
+                3
+              ],
+              [
+                57,
+                6
+              ],
+              [
+                55,
+                9
+              ],
+              [
+                52,
+                12
+              ],
+              [
+                49,
+                15
+              ],
+              [
+                46,
+                18
+              ],
+              [
+                43,
+                21
+              ],
+              [
+                40,
+                24
+              ],
+              [
+                37,
+                27
+              ],
+              [
+                34,
+                30
+              ]
+            ],
+            "rationale": "Optimal ETA (62.0 min) for fuel=0.44 target; respects rock/closure constraints."
+          },
+          {
+            "unitId": "U4",
+            "startCell": "C4095",
+            "startRow": 63,
+            "startCol": 63,
+            "targetRow": 33,
+            "targetCol": 32,
+            "targetCell": "C2144",
+            "distanceM": 4401.2,
+            "distanceKm": 4.4,
+            "etaMin": 44.0,
+            "arrivalStep": 5,
+            "capacityCells": 6,
+            "cooldownMin": 25,
+            "cooldownSteps": 3,
+            "pathLengthCells": 33,
+            "pathWaypoints": [
+              [
+                63,
+                63
+              ],
+              [
+                60,
+                60
+              ],
+              [
+                58,
+                57
+              ],
+              [
+                56,
+                54
+              ],
+              [
+                53,
+                51
+              ],
+              [
+                50,
+                48
+              ],
+              [
+                47,
+                45
+              ],
+              [
+                44,
+                42
+              ],
+              [
+                41,
+                40
+              ],
+              [
+                38,
+                37
+              ],
+              [
+                35,
+                34
+              ]
+            ],
+            "rationale": "Optimal ETA (44.0 min) for fuel=0.48 target; respects rock/closure constraints."
+          },
+          {
+            "unitId": "U5",
+            "startCell": "C0032",
+            "startRow": 0,
+            "startCol": 32,
+            "targetRow": 30,
+            "targetCol": 33,
+            "targetCell": "C1953",
+            "distanceM": 3041.4,
+            "distanceKm": 3.04,
+            "etaMin": 50.7,
+            "arrivalStep": 6,
+            "capacityCells": 14,
+            "cooldownMin": 50,
+            "cooldownSteps": 5,
+            "pathLengthCells": 31,
+            "pathWaypoints": [
+              [
+                0,
+                32
+              ],
+              [
+                3,
+                32
+              ],
+              [
+                6,
+                32
+              ],
+              [
+                9,
+                32
+              ],
+              [
+                12,
+                32
+              ],
+              [
+                15,
+                32
+              ],
+              [
+                18,
+                32
+              ],
+              [
+                21,
+                32
+              ],
+              [
+                24,
+                32
+              ],
+              [
+                27,
+                32
+              ],
+              [
+                30,
+                33
+              ]
+            ],
+            "rationale": "Optimal ETA (50.7 min) for fuel=0.69 target; respects rock/closure constraints."
+          },
+          {
+            "unitId": "U6",
+            "startCell": "C2048",
+            "startRow": 32,
+            "startCol": 0,
+            "targetRow": 33,
+            "targetCol": 30,
+            "targetCell": "C2142",
+            "distanceM": 3041.4,
+            "distanceKm": 3.04,
+            "etaMin": 35.8,
+            "arrivalStep": 4,
+            "capacityCells": 9,
+            "cooldownMin": 35,
+            "cooldownSteps": 4,
+            "pathLengthCells": 31,
+            "pathWaypoints": [
+              [
+                32,
+                0
+              ],
+              [
+                32,
+                3
+              ],
+              [
+                32,
+                6
+              ],
+              [
+                32,
+                9
+              ],
+              [
+                32,
+                12
+              ],
+              [
+                32,
+                15
+              ],
+              [
+                32,
+                18
+              ],
+              [
+                32,
+                21
+              ],
+              [
+                32,
+                24
+              ],
+              [
+                32,
+                27
+              ],
+              [
+                33,
+                30
+              ]
+            ],
+            "rationale": "Optimal ETA (35.8 min) for fuel=0.77 target; respects rock/closure constraints."
+          }
+        ],
+        "unassignedTargets": [],
+        "unitsAssigned": 6,
+        "totalCapacityCells": 59,
+        "totalTravelDistanceKm": 23.85,
+        "estimatedWaterKL": 106.2,
+        "waterReserveOk": true,
+        "method": "SciPy linear_sum_assignment (Hungarian) + Terrain-weighted Dijkstra",
+        "estimationNote": "Water consumption estimated at 1.8 kL per suppressed 100m\u00d7100m cell (planning assumption)."
+      },
+      "explanation": "Assigned 6/6 units to priority targets with 23.85 km total travel distance and estimated 106.2 kL water demand (reserve ok=True).",
+      "dataSource": "core_reference/resources.csv + terrain_64x64.json",
+      "limitations": [
+        "Water consumption estimated at 1.8 kL per suppressed 100m\u00d7100m cell (planning assumption).",
+        "Road network geometry beyond rock barriers is approximated on the 64\u00d764 terrain grid."
+      ]
+    },
+    {
+      "id": "A7",
+      "name": "Outcome Effectiveness Assessment (Baseline vs Optimised)",
+      "status": "COMPLETED",
+      "generatedAt": "2026-12-23T11:28:18.514820+00:00",
+      "inputs": {
+        "ignitionRow": 31,
+        "ignitionCol": 31,
+        "ignitionCell": "C2015",
+        "steps": 12,
+        "durationMin": 120,
+        "windSpeedKmh": 22.0,
+        "windDirDeg": 68.0,
+        "moisturePct": 22.0,
+        "tempC": 27.0,
+        "humidityPct": 35.0,
+        "seed": 42,
+        "useMlModel": true,
+        "availableUnits": 6
+      },
+      "method": "Identical initial ignition, terrain, weather, fuel, seed, duration & resources. Only active suppression dispatch differs.",
+      "outputs": {
+        "baseline": {
+          "label": "Scenario A: Baseline (No Suppression Dispatch)",
+          "burnedAreaHa": 116.0,
+          "activeCells": 81,
+          "burnedCells": 35,
+          "containedCells": 0,
+          "perimeterKm": 11.8,
+          "containmentTimeMin": null,
+          "waterUsedKL": 0.0,
+          "travelDistanceKm": 0.0,
+          "unitsDeployed": 0
+        },
+        "optimised": {
+          "label": "Scenario B: Optimised (Hungarian + Dijkstra Dispatch)",
+          "burnedAreaHa": 31.0,
+          "activeCells": 14,
+          "burnedCells": 13,
+          "containedCells": 8,
+          "perimeterKm": 5.6,
+          "containmentTimeMin": null,
+          "waterUsedKL": 14.4,
+          "travelDistanceKm": 23.97,
+          "unitsDeployed": 6
+        },
+        "deltas": {
+          "burnedAreaSavedHa": 85.0,
+          "burnedAreaReductionPct": 73.3,
+          "protectedAreaHa": 85.0,
+          "containmentTimeSavedMin": null,
+          "perimeterDeltaKm": -6.2,
+          "waterDeltaKL": 14.4,
+          "travelDistanceDeltaKm": 23.97,
+          "suppressionEffectivenessPct": 6.9
+        }
+      },
+      "explanation": "Under identical initial conditions, optimised dispatch changed burned area from 116.0 ha to 31.0 ha (73.3% reduction), consuming 14.4 kL estimated water and 23.97 km travel.",
+      "dataSource": "backend/app/optimisation.py + simulation.py",
+      "limitations": [
+        "Suppression effectiveness assumes units arrive unobstructed along computed terrain paths.",
+        "Water usage uses documented planning rate (1.8 kL per suppressed 100 m \u00d7 100 m cell)."
+      ]
+    }
+  ],
+  "engines": {
+    "generatedAt": "2026-12-23T11:28:19.830254+00:00",
+    "engines": [
+      {
+        "id": "FIRECAST",
+        "title": "Prediction & Forecasting",
+        "ownerCapabilities": [
+          "Flamecast"
+        ],
+        "assessmentsConsumed": [
+          "A1",
+          "A2",
+          "A3",
+          "A4"
+        ],
+        "status": "ACTIVE_LOCAL_ML",
+        "summary": "Model logistic_regression_calibrated | Holdout ROC-AUC 0.824 | +60m area 22.0 ha",
+        "dataStatus": "PROCESSED_BENCHMARK"
+      },
+      {
+        "id": "FIREGUARD",
+        "title": "Prevention & Protection",
+        "ownerCapabilities": [
+          "Priority IQ",
+          "Firewall",
+          "SafeWay (contributes)"
+        ],
+        "assessmentsConsumed": [
+          "A2",
+          "A5"
+        ],
+        "status": "ACTIVE_COUNTERFACTUAL",
+        "summary": "2149 high-risk cells | Firewall test saves 9.0 ha (11.7%)",
+        "dataStatus": "PROCESSED_BENCHMARK"
+      },
+      {
+        "id": "FIRESENTINEL",
+        "title": "Monitoring & Situation Awareness",
+        "ownerCapabilities": [
+          "AlertX",
+          "AirWatch",
+          "Blackout Intel"
+        ],
+        "assessmentsConsumed": [
+          "A1",
+          "A4"
+        ],
+        "status": "DEGRADED_OFFLINE_NO_LIVE_FEEDS",
+        "summary": "Causal checks: True | 5012 bad packets quarantined | Live PM2.5/Satellite UNAVAILABLE",
+        "dataStatus": "CACHED_AND_UNAVAILABLE_LIVE"
+      },
+      {
+        "id": "FIRETWIN",
+        "title": "Simulation & Scenario Testing",
+        "ownerCapabilities": [
+          "Fire Sim",
+          "Forestverse",
+          "Afterburn"
+        ],
+        "assessmentsConsumed": [
+          "A3",
+          "A5",
+          "A7"
+        ],
+        "status": "ACTIVE_64X64_OFFLINE",
+        "summary": "64\u00d764 @ 100 m / 10-min step | Baseline 116.0 ha vs Optimised 31.0 ha",
+        "dataStatus": "PROCESSED_BENCHMARK"
+      },
+      {
+        "id": "FIRESHIELD",
+        "title": "Response & Resource Optimisation",
+        "ownerCapabilities": [
+          "BlazeNav",
+          "AquaGuard",
+          "ResQ AI",
+          "Priority IQ"
+        ],
+        "assessmentsConsumed": [
+          "A6",
+          "A7"
+        ],
+        "status": "ACTIVE_HUNGARIAN_DIJKSTRA",
+        "summary": "6/6 units assigned | 23.85 km travel | Reserve OK: True",
+        "dataStatus": "PROCESSED_BENCHMARK"
+      }
+    ],
+    "flow": [
+      "A1 (Data Quality) \u2192 FIRESENTINEL & FIRECAST",
+      "FIRECAST (ML Risk + Uncertainty) \u2192 FIRETWIN & FIREGUARD",
+      "FIREGUARD (Protection & Firewall) \u2192 FIRETWIN counterfactual testing",
+      "FIRETWIN (64\u00d764 Simulation) \u2192 FIRESHIELD resource optimisation & A7 evaluation",
+      "FIRESHIELD (Hungarian + Dijkstra) \u2192 7-Agent Coordination \u2192 Human Approval Centre"
+    ]
+  }
+}
